@@ -11,7 +11,7 @@ Application web destinée à réduire le gaspillage alimentaire en analysant le 
 - Détection automatique des ingrédients à partir d'une image
 - Analyse de l'inventaire et suivi des stocks
 - Propositions de recettes adaptées aux produits disponibles
-- Support d'un moteur IA local via Ollama
+- Support du serveur Ollama de l'IUT
 - Stockage PostgreSQL avec extension `pgvector`
 - Interface web avec Gradio
 - Persistance des données, de la base et du vector store via Docker
@@ -45,14 +45,22 @@ cd SAe_Smart_Finder
 docker compose up --build
 ```
 
-3. Importer et indexer les recettes :
+3. Vérifier que les variables `.env` pointent vers Ollama IUT :
+
+```bash
+cp .env.example .env
+```
+
+Le serveur IUT est accessible à `http://10.22.28.190:11434`.
+
+4. Importer et indexer les recettes :
 
 ```bash
 python scripts/import_recipes.py
 python scripts/index_recipe_embeddings.py
 ```
 
-4. Lancer l'application :
+5. Lancer l'application :
 
 ```bash
 python -m smart_recipe_inventory_manager
@@ -99,9 +107,9 @@ SAe_Smart_Finder/
 
 ## Fonctionnement
 
-- **Détection VLM** : Utilise `qwen3-vl:instruct` pour analyser les photos et identifier les ingrédients.
+- **Détection VLM** : Utilise `qwen3-vl:8b-instruct` sur le serveur Ollama IUT pour analyser les photos et identifier les ingrédients.
 - **Recherche sémantique** : Recherche vectorielle via `pgvector` et `embeddinggemma` pour les suggestions pertinentes.
-- **Génération de recettes** : Utilise `gemma4:12b` avec des contrats JSON stricts pour éviter les hallucinations.
+- **Génération de recettes** : Utilise `gemma4:26b` sur le serveur Ollama IUT avec des contrats JSON stricts pour éviter les hallucinations.
 - **Inventaire** : Gestion persistante via PostgreSQL avec suivi des stocks.
 
 ## Test et validation
@@ -128,7 +136,7 @@ Le CI vérifie l'ensemble de la suite (plus 73 tests) avec une couverture >90%.
 - **Documentation** : 8 histoires utilisateur HU01-HU08, architecture complète, 3 sprints techniques, guides de présentation et de recette.
 - **Tests** : Passage de 52 tests à plus de 70 tests unitaires couvrant tous les contrats d'API.
 - **CI/CD** : Tests, linting et formatage automatisés avec couverture >=80%, infrastructure Docker Compose avec PostgreSQL + pgvector + Ollama.
-- **IA locale** : Ollama (qwen3-vl:instruct, gemma4:12b, embeddinggemma) sans appel API cloud, respect de la vie privée.
+- **IA locale** : Serveur Ollama IUT (`qwen3-vl:8b-instruct`, `gemma4:26b`, `embeddinggemma:latest`) sans appel API cloud.
 - **Validation** : Tests adversariaux, gestion des erreurs, contrats Pydantic stricts pour prévenir les hallucinations de l'IA.
 
 ## Contributions

@@ -1111,7 +1111,7 @@ L'IA ne doit utiliser que les aliments réellement détectés.
         # PREFERENCES
         # Cachées au démarrage
         # =========================
-        with gr.Column(visible=False) as preferences_section:
+        with gr.Column() as preferences_section:
 
             gr.HTML(
                 """

@@ -14,10 +14,16 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    ollama_host: str = Field(default="http://ollama:11434", alias="OLLAMA_HOST")
-    llm_model: str = Field(default="gemma4:12b", alias="LLM_MODEL")
-    vlm_model: str = Field(default="qwen3-vl:instruct", alias="VLM_MODEL")
-    embedding_model: str = Field(default="embeddinggemma", alias="EMBEDDING_MODEL")
+    ollama_host: str = Field(
+        default="http://10.22.28.190:11434",
+        alias="OLLAMA_HOST",
+    )
+    llm_model: str = Field(default="gemma4:26b", alias="LLM_MODEL")
+    vlm_model: str = Field(default="qwen3-vl:8b-instruct", alias="VLM_MODEL")
+    embedding_model: str = Field(
+        default="embeddinggemma:latest",
+        alias="EMBEDDING_MODEL",
+    )
     ollama_timeout_seconds: float = Field(default=120.0, alias="OLLAMA_TIMEOUT_SECONDS")
     gradio_host: str = Field(default="0.0.0.0", alias="GRADIO_HOST")
     gradio_port: int = Field(default=7860, alias="GRADIO_PORT")

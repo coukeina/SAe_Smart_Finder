@@ -53,7 +53,7 @@ Ce document liste les scénarios de test fonctionnel et de robustesse à valider
 ## Scénario 5 : Panne ou indisponibilité du service Ollama
 - **Description :** Le service local Ollama est arrêté ou inaccessible.
 - **Étapes :**
-  1. Couper le service Ollama (ou stopper le conteneur).
+  1. Rendre le serveur Ollama IUT inaccessible ou modifier `OLLAMA_HOST`.
   2. Tenter de lancer une analyse ou une génération.
 - **Résultat attendu :**
   - Un message d'erreur explicite s'affiche dans l'interface (`Le service Ollama est inaccessible...`).

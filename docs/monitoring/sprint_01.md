@@ -2,8 +2,8 @@
 
 ## Objectifs du Sprint
 - Initialisation du dépôt Git et structuration modulaire (UI, services, adaptateurs, stockage).
-- Mise en place de l'environnement de conteneurisation Docker Compose (PostgreSQL 16 + pgvector et Ollama).
-- Implémentation du parcours nominal V1 : prise de photo, détection VLM (`qwen3-vl:instruct`), validation par schémas Pydantic et génération de recettes LLM (`gemma4:12b`) avec barrière anti-hallucination.
+- Mise en place de l'environnement de conteneurisation Docker Compose (PostgreSQL 16 + pgvector) et connexion au serveur Ollama de l'IUT.
+- Implémentation du parcours nominal V1 : prise de photo, détection VLM (`qwen3-vl:8b-instruct`), validation par schémas Pydantic et génération de recettes LLM (`gemma4:26b`) avec barrière anti-hallucination.
 
 ## Backlog & User Stories (HU01, HU02, HU03)
 - **HU01** : Analyser une photo pour détecter les ingrédients (VLM).
