@@ -35,11 +35,11 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
 └───────┬───────────┘               │
         │                           │
 ┌───────▼───────────┐   ┌───────────▼─────────────┐
-│  Ollama (Docker)  │   │  PostgreSQL 16 (Docker)  │
+│  Ollama (serveur IUT) │ PostgreSQL 16 (Docker)   │
 │  - qwen3-vl       │   │  + pgvector extension    │
-│  - gemma4:12b     │   │  - recipes               │
-│  - embeddinggemma │   │  - ingredients           │
-│  port 11434       │   │  - inventory             │
+│  - gemma4:26b     │   │  - recipes               │
+│  - embeddinggemma:latest │  - ingredients        │
+│  10.22.28.190:11434 │   │  - inventory             │
 └───────────────────┘   │  - recipe_embeddings     │
                         └──────────────────────────┘
 ```
@@ -56,7 +56,7 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
         ▼
 2. OllamaVLM.detect_ingredients()
    - Encode la photo en base64
-   - POST /api/chat → qwen3-vl:instruct
+   - POST /api/chat → qwen3-vl:8b-instruct
    - Prompt contraint : liste uniquement les aliments visibles
    - Réponse JSON validée par Pydantic (IngredientDetection)
    - Retry 1 fois si JSON malformé
@@ -64,7 +64,7 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
         ▼
 3. OllamaEmbedding.embed()
    - Concatène les noms des ingrédients détectés
-   - POST /api/embed → embeddinggemma
+   - POST /api/embed → embeddinggemma:latest
    - Retourne un vecteur de 768 dimensions
         │
         ▼
@@ -76,7 +76,7 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
         │
         ▼
 5. OllamaLLM.generate_json()
-   - POST /api/generate → gemma4:12b
+   - POST /api/generate → gemma4:26b
    - Prompt : ingrédients disponibles + recettes candidates + préférences
    - Réponse JSON validée par Pydantic (GeneratedRecipes)
    - Vérification anti-hallucination : chaque ingrédient de la recette
@@ -139,9 +139,9 @@ recipe_embeddings    -- vecteurs pgvector pour la recherche sémantique
 | Outil | Pourquoi ce choix |
 |---|---|
 | **Ollama** | Exécution 100% locale, pas de clé API, pas de coût par requête, modèles open-source |
-| **qwen3-vl:instruct** | Modèle vision-langage (VLM) capable d'analyser des images et de répondre en JSON contraint |
-| **gemma4:12b** | LLM léger et rapide pour la génération de texte structuré (JSON), bon rapport qualité/vitesse |
-| **embeddinggemma** | Modèle d'embedding compatible avec les dimensions 768 attendues par pgvector |
+| **qwen3-vl:8b-instruct** | Modèle vision-langage (VLM) disponible sur le serveur IUT, capable d'analyser des images et de répondre en JSON contraint |
+| **gemma4:26b** | LLM disponible sur le serveur IUT pour la génération de texte structuré (JSON), avec un bon respect des contraintes |
+| **embeddinggemma:latest** | Modèle d'embedding disponible sur le serveur IUT avec des vecteurs de 768 dimensions |
 | **PostgreSQL + pgvector** | Base relationnelle robuste + extension vectorielle pour la recherche sémantique en SQL natif, sans service externe |
 | **Gradio** | Framework Python qui génère une UI web complète avec peu de code, adapté aux projets IA académiques |
 | **Pydantic v2** | Validation des schémas JSON retournés par les LLMs — protège contre les hallucinations de format |

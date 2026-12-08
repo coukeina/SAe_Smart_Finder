@@ -137,7 +137,7 @@ Exécuter manuellement **toutes** les commandes suivantes avant de soumettre une
 
 ### Contraintes spécifiques au projet
 
-- **IA locale uniquement** : Utiliser Ollama (`qwen3-vl:instruct`, `gemma4:12b`, `embeddinggemma`) sans aucun appel API cloud
+- **IA locale uniquement** : Utiliser le serveur Ollama IUT (`qwen3-vl:8b-instruct`, `gemma4:26b`, `embeddinggemma:latest`) sans aucun appel API cloud
 - **IA sans coûts** : Pas de clés API, pas de frais externes par requête
 - **Validation anti-hallucination** : Contrats JSON Pydantic stricts pour tous les adaptateurs VLM et LLM
 - **Authentification Git** : Tous les commits doivent être sous profil `ahmedxfikri` (pas d'attribution Claude/Copilot)

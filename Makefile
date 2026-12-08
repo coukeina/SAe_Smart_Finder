@@ -21,7 +21,7 @@ postgres:
 	docker-compose exec postgres psql -U app_user -d app_db
 
 ollama:
-	docker-compose exec ollama curl -s http://localhost:11434/api/version
+	curl -s http://10.22.28.190:11434/api/version
 
 logs:
 	docker-compose logs -f

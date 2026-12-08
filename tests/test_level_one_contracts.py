@@ -219,7 +219,7 @@ class OllamaRetryTests(unittest.IsolatedAsyncioTestCase):
     def test_vlm_default_matches_required_model(self) -> None:
         self.assertEqual(
             Settings.model_fields["vlm_model"].default,
-            "qwen3-vl:instruct",
+            "qwen3-vl:8b-instruct",
         )
 
     async def test_connection_and_timeout_errors_are_retried(self) -> None:

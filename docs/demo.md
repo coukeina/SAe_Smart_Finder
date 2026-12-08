@@ -6,7 +6,15 @@ Ce guide détaille les étapes pas à pas pour réaliser une démonstration flui
 
 ## 1. Préparation de l'environnement (Avant la démo)
 1. S'assurer que Docker Desktop est lancé.
-2. Démarrer les conteneurs :
+2. Vérifier que le serveur Ollama IUT est accessible :
+   ```bash
+   curl http://10.22.28.190:11434/api/version
+   ```
+3. Copier la configuration d'exemple si nécessaire :
+   ```bash
+   cp .env.example .env
+   ```
+4. Démarrer les conteneurs PostgreSQL et application :
    ```bash
    docker compose up --build -d
    ```
