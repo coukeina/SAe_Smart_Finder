@@ -103,6 +103,7 @@ informations sont mises à jour plutôt que de créer un doublon.
 | « Le service Ollama est inaccessible. Vérifiez qu'il est démarré, puis réessayez. » | Vérifiez la connexion au serveur Ollama, puis relancez l'action. |
 | « Le modèle n'a pas renvoyé une réponse exploitable. Réessayez. » | Relancez l'analyse ou la génération. Si le message revient, demandez de l'aide à la personne qui gère l'application. |
 | « Impossible d'enregistrer l'inventaire dans PostgreSQL. » | Vérifiez que la base de données est démarrée, puis réessayez. |
+| Les colonnes Unité / Maturité / Confiance affichent `null` | L'IA n'a pas renseigné ces informations ; cela n'empêche pas de vérifier et confirmer l'ingrédient. |
 | Le port 7860 est déjà utilisé | Fermez l'autre processus Gradio ou l'application Docker qui utilise ce port, ou changez `GRADIO_PORT`, puis relancez l'application. |
 | Un titre de recette est étrange ou répétitif | Relancez « ✦ Trouver mes recettes » pour obtenir une nouvelle proposition. |
 
