@@ -31,9 +31,10 @@ Ce guide détaille les étapes pas à pas pour réaliser une démonstration flui
 ## 3. Déroulé du parcours utilisateur (Live Demo)
 1. **Étape 01 — Photo :** Glisser-déposer une photo de test (ex: frigo ou fruits).
 2. **Analyse VLM :** Cliquer sur « Analyser ma photo ». Montrer le tableau interactif rempli par l'IA et les métriques de latence.
-3. **Correction :** Modifier rapidement un ingrédient dans le tableau pour montrer la flexibilité de l'interface (HU02), puis cliquer sur « Tout est bon, continuer → ».
-4. **Préférences & Recettes :** Choisir le nombre de portions et le temps, puis cliquer sur « ✦ Trouver mes recettes ». Montrer les cartes de recettes générées et la barrière anti-hallucination.
-5. **Inventaire :** Cliquer sur « ＋ Ajouter les ingrédients détectés » pour valider la persistance en base de données PostgreSQL.
+3. **Correction :** Modifier rapidement un ingrédient dans le tableau pour montrer la flexibilité de l'interface (HU02).
+4. **Validation des ingrédients :** Cliquer sur « Tout est bon, continuer → » pour afficher les préférences.
+5. **Préférences & Recettes :** Choisir le nombre de portions et le temps, puis cliquer sur « ✦ Trouver mes recettes ». Montrer les cartes de recettes générées et la barrière anti-hallucination.
+6. **Inventaire :** Cliquer sur « ＋ Ajouter les ingrédients détectés » pour valider la persistance en base de données PostgreSQL.
 
 ## 4. Preuve de robustesse (Tests & CI)
 1. Ouvrir le terminal et lancer la suite de tests unitaires pour prouver que tout est validé :

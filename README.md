@@ -30,6 +30,11 @@ Application web destinée à réduire le gaspillage alimentaire en analysant le 
 - Docker Compose
 - Git
 
+## Documentation
+
+- [Guide utilisateur](docs/guide_utilisateur.md)
+- [Documentation du projet](docs/)
+
 ## Démarrage rapide
 
 1. Cloner le dépôt :
@@ -101,6 +106,8 @@ SAe_Smart_Finder/
 │   └── index_recipe_embeddings.py   # Indexation vectorielle
 │
 ├── docs/                            # Documentation complète
+│   ├── guide_utilisateur.md         # Guide pas à pas pour les utilisateurs
+│   ├── img/                         # Captures d'écran du guide utilisateur
 │   ├── user_stories.md              # 8 histoires utilisateur HU01-HU08
 │   ├── architecture.md              # Architecture en couches
 │   ├── adr/                          # Décisions d'architecture

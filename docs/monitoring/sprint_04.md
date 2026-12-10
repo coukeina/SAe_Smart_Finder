@@ -33,17 +33,16 @@
 
 | ID | Tâche | Statut | Preuve / Fichier associé |
 |---|---|---|---|
-| DC01 | Cadrage du guide | À faire | `docs/guide_utilisateur.md` |
-| DC02 | Guide de démarrage | À faire | `docs/guide_utilisateur.md` |
-| DC03 | Parcours pas à pas | À faire | `docs/guide_utilisateur.md` |
-| DC04 | Captures d'écran annotées | À faire | `docs/img/` |
-| DC05 | Conseils pour la photo | À faire | `docs/guide_utilisateur.md` |
-| DC06 | FAQ et dépannage | À faire | `docs/guide_utilisateur.md` |
-| DC07 | Glossaire | À faire | `docs/guide_utilisateur.md` |
+| DC01 | Cadrage du guide | Fait | `docs/guide_utilisateur.md` |
+| DC02 | Guide de démarrage | Fait | `docs/guide_utilisateur.md` |
+| DC03 | Parcours pas à pas | Fait | `docs/guide_utilisateur.md` |
+| DC04 | Captures d'écran annotées | Fait | `docs/img/` |
+| DC05 | Conseils pour la photo | Fait | `docs/guide_utilisateur.md` |
+| DC06 | FAQ et dépannage | Fait | `docs/guide_utilisateur.md` |
+| DC07 | Glossaire | Fait | `docs/guide_utilisateur.md` |
 | DC08 | Relecture et test externe | À faire | Retours consignés dans la rétrospective |
-| DC09 | Intégration au dépôt | À faire | `README.md` |
+| DC09 | Intégration au dépôt | Fait | Lien vers le guide dans `README.md` |
 
 ## Rétrospective du Sprint
-*(à remplir en fin de sprint)*
-- **Points positifs :**
-- **Axes d'amélioration :**
+- **Points positifs :** Guide complet, captures annotées et FAQ fondée sur les vrais messages de l'application.
+- **Axes d'amélioration :** Le test par une personne extérieure reste à faire ; certains titres de recette peuvent être répétitifs ; les colonnes Unité, Maturité et Confiance affichent souvent `null`.
