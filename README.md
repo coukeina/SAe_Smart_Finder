@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/coukeina/SAe_Smart_Finder/actions/workflows/ci.yml/badge.svg)](https://github.com/coukeina/SAe_Smart_Finder/actions/workflows/ci.yml)
 ![Python Version](https://img.shields.io/badge/python-3.12%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Application web destinée à réduire le gaspillage alimentaire en analysant le contenu d'un réfrigérateur ou d'un placard à partir d'une photo, puis en suggérant des recettes adaptées aux ingrédients disponibles.
 
