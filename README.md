@@ -103,6 +103,7 @@ SAe_Smart_Finder/
 ├── docs/                            # Documentation complète
 │   ├── user_stories.md              # 8 histoires utilisateur HU01-HU08
 │   ├── architecture.md              # Architecture en couches
+│   ├── adr/                          # Décisions d'architecture
 │   ├── demo.md                      # Guide de présentation
 │   ├── monitoring/                  # Rapports de sprint
 │   └── ...
@@ -116,6 +117,8 @@ SAe_Smart_Finder/
 ├── CONTRIBUTING.md                  # Guide de contribution
 └── README.md                        # Ce fichier
 ```
+
+Les décisions sont détaillées dans les [ADR](docs/adr/).
 
 ## Fonctionnement
 
