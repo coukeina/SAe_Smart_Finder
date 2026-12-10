@@ -1,12 +1,11 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 from pathlib import Path
 from typing import Any
 
-import psycopg
+from smart_recipe_inventory_manager.storage.base import get_connection
 
 
 def normalize_name(name: str) -> str:
@@ -36,20 +35,10 @@ def split_ingredient(raw_ingredient: str | dict[str, Any]) -> tuple[str, float |
 	return name.strip() or raw_ingredient.strip(), quantity, None
 
 
-def database_url() -> str:
-	return (
-		f"host={os.getenv('DB_HOST', 'localhost')} "
-		f"port={os.getenv('DB_PORT', '5432')} "
-		f"dbname={os.getenv('DB_NAME', 'app_db')} "
-		f"user={os.getenv('DB_USER', 'app_user')} "
-		f"password={os.getenv('DB_PASSWORD', 'app_secret')}"
-	)
-
-
 def import_recipes(file_path: str = "data/recipes.json") -> int:
 	recipes = json.loads(Path(file_path).read_text(encoding="utf-8"))
 
-	with psycopg.connect(database_url()) as connection:
+	with get_connection() as connection:
 		with connection.cursor() as cursor:
 			for recipe_id, recipe in enumerate(recipes, start=1):
 				cursor.execute(

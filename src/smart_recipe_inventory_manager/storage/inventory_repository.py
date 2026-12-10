@@ -4,7 +4,7 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
-from .base import get_connection
+from .base import get_connection, log_database_error
 
 
 class InventoryRepositoryError(RuntimeError):
@@ -59,6 +59,7 @@ def save_inventory(ingredients: Sequence[dict[str, Any]]) -> int:
                     ),
                 )
     except psycopg.Error as exc:
+        log_database_error("l'enregistrement de l'inventaire", exc)
         raise InventoryRepositoryError(
             "Impossible d'enregistrer l'inventaire dans PostgreSQL."
         ) from exc
@@ -89,6 +90,7 @@ def list_inventory() -> list[dict[str, Any]]:
             cursor.execute(query)
             return [dict(row) for row in cursor.fetchall()]
     except psycopg.Error as exc:
+        log_database_error("la lecture de l'inventaire", exc)
         raise InventoryRepositoryError(
             "Impossible de lire l'inventaire dans PostgreSQL."
         ) from exc
