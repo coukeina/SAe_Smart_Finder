@@ -32,6 +32,13 @@ class UiCallbacksExtendedTests(unittest.IsolatedAsyncioTestCase):
         )
 
         self.assertTrue(recipe_section["props"].get("visible", True))
+        preferences_section = next(
+            component
+            for component in demo.config["components"]
+            if component["type"] == "column"
+            and component["props"].get("elem_id") == "preferences-section"
+        )
+        self.assertFalse(preferences_section["props"]["visible"])
 
     async def test_show_ingredients_no_image(self):
         rows, msg = await show_ingredients(None)

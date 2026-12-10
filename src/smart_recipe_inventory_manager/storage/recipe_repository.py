@@ -5,7 +5,7 @@ from typing import Any
 import psycopg
 from psycopg.rows import dict_row
 
-from .base import get_connection
+from .base import get_connection, log_database_error
 
 EMBEDDING_DIMENSIONS = 768
 VECTOR_CANDIDATE_LIMIT = 100
@@ -104,6 +104,7 @@ def list_recipes_for_embedding() -> list[dict[str, Any]]:
             cursor.execute(query)
             return [dict(row) for row in cursor.fetchall()]
     except psycopg.Error as exc:
+        log_database_error("le chargement des recettes pour indexation", exc)
         raise RecipeRepositoryError(
             "Impossible de charger les recettes pour leur indexation."
         ) from exc
@@ -131,6 +132,7 @@ def upsert_recipe_embeddings(
         with get_connection() as connection, connection.cursor() as cursor:
             cursor.executemany(query, parameters)
     except psycopg.Error as exc:
+        log_database_error("l'enregistrement des embeddings de recettes", exc)
         raise RecipeRepositoryError(
             "Impossible d'enregistrer les embeddings des recettes."
         ) from exc
@@ -231,6 +233,7 @@ def search_recipes(
             )
             return [dict(row) for row in cursor.fetchall()]
     except psycopg.Error as exc:
+        log_database_error("la recherche de recettes", exc)
         raise RecipeRepositoryError(
             "Impossible de rechercher les recettes dans PostgreSQL."
         ) from exc

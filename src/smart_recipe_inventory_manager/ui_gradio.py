@@ -1139,7 +1139,9 @@ L'IA ne doit utiliser que les aliments réellement détectés.
         # PREFERENCES
         # Cachées au démarrage
         # =========================
-        with gr.Column() as preferences_section:
+        with gr.Column(
+            visible=False, elem_id="preferences-section"
+        ) as preferences_section:
             gr.HTML(
                 """
                 <div class="sf-divider sf-section-title">
