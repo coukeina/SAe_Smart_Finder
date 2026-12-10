@@ -9,10 +9,12 @@ Ce document liste les scénarios de test fonctionnel et de robustesse à valider
 - **Étapes :**
   1. Cliquer sur le bouton « Analyser ma photo ».
   2. Vérifier que le tableau se remplit avec les aliments détectés, leurs quantités et leur maturité.
-  3. Cliquer sur « Tout est bon, continuer → », sélectionner les préférences (ex: 2 personnes, moins de 30 min) et cliquer sur « ✦ Trouver mes recettes ».
+  3. Cliquer sur « Tout est bon, continuer → », sélectionner les préférences (ex: 2 personnes, moins de 30 min), puis cliquer sur « ✦ Trouver mes recettes ».
 - **Résultat attendu :**
-  - Résultat obtenu : [À remplir lors de la démo réelle]
-  - Captures d'écran : [Insérer la capture ici]
+  - Résultat obtenu : 9 ingrédients détectés avec une photo de fruits ; la latence VLM était d'environ 31 s. Deux recettes ont été générées avec leurs métriques.
+  - Captures d'écran :
+    - ![Analyse des ingrédients détectés](img/03_analyse.png)
+    - ![Deux recettes générées avec leurs métriques](img/06_recettes.png)
 
 ---
 
@@ -41,9 +43,9 @@ Ce document liste les scénarios de test fonctionnel et de robustesse à valider
 ## Scénario 4 : Correction manuelle des ingrédients détectés
 - **Description :** L'utilisateur modifie un ingrédient mal reconnu dans le tableau interactif avant de générer les recettes.
 - **Étapes :**
-  1. Analyser une photo en cliquant sur « Analyser ma photo ».
+  1. Cliquer sur « Analyser ma photo ».
   2. Cliquer sur une cellule du tableau et corriger le nom ou la quantité.
-  3. Cliquer sur « Tout est bon, continuer → », choisir les préférences puis cliquer sur « ✦ Trouver mes recettes ».
+  3. Cliquer sur « Tout est bon, continuer → », choisir les préférences, puis cliquer sur « ✦ Trouver mes recettes ».
 - **Résultat attendu :**
   - La génération prend en compte les modifications apportées par l'utilisateur.
   - Résultat obtenu : [À remplir lors de la démo réelle]
