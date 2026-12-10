@@ -4,6 +4,17 @@ Ce document liste les scénarios de test fonctionnel et de robustesse à valider
 
 ---
 
+## Suivi des scénarios
+
+| Scénario | Statut | Date | Testeur |
+|---|---|---|---|
+| Scénario 1 | Réalisé | | |
+| Scénario 2 | À jouer | | |
+| Scénario 3 | À jouer | | |
+| Scénario 4 | À jouer | | |
+| Scénario 5 | À jouer | | |
+| Scénario 6 | À jouer | | |
+
 ## Scénario 1 : Photo claire avec aliments identifiables
 - **Description :** L'utilisateur importe une photo nette de son réfrigérateur ou de ses aliments.
 - **Étapes :**

@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/coukeina/SAe_Smart_Finder/actions/workflows/ci.yml/badge.svg)](https://github.com/coukeina/SAe_Smart_Finder/actions/workflows/ci.yml)
 ![Python Version](https://img.shields.io/badge/python-3.12%2B-blue)
-![License](https://img.shields.io/badge/license-MIT-green)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 Application web destinée à réduire le gaspillage alimentaire en analysant le contenu d'un réfrigérateur ou d'un placard à partir d'une photo, puis en suggérant des recettes adaptées aux ingrédients disponibles.
 
@@ -33,7 +33,14 @@ Application web destinée à réduire le gaspillage alimentaire en analysant le 
 ## Documentation
 
 - [Guide utilisateur](docs/guide_utilisateur.md)
-- [Documentation du projet](docs/)
+- [Index de la documentation](docs/README.md)
+
+## Limites connues
+
+- Un aliment peut ne pas être détecté sur une photo.
+- Les quantités détectées sont approximatives et doivent être vérifiées.
+- Les colonnes Unité, Maturité et Confiance affichent souvent `null` si ces informations ne sont pas reconnues.
+- Un titre de recette peut parfois être répétitif ; relancez « ✦ Trouver mes recettes » pour générer une nouvelle proposition.
 
 ## Démarrage rapide
 
@@ -96,7 +103,7 @@ SAe_Smart_Finder/
 │   │   └── storage/                # Repositories PostgreSQL/pgvector
 │   └── ...
 │
-├── tests/                           # Suite de tests complète (90% de couverture)
+├── tests/                           # Suite de tests, couverture minimale de 80 % imposée par la CI
 │   ├── test_level_one_contracts.py  # Tests contrats de niveau 1
 │   ├── test_inventory.py           # Tests inventaire
 │   └── ...
@@ -106,6 +113,7 @@ SAe_Smart_Finder/
 │   └── index_recipe_embeddings.py   # Indexation vectorielle
 │
 ├── docs/                            # Documentation complète
+│   ├── README.md                    # Index de la documentation
 │   ├── guide_utilisateur.md         # Guide pas à pas pour les utilisateurs
 │   ├── img/                         # Captures d'écran du guide utilisateur
 │   ├── user_stories.md              # 8 histoires utilisateur HU01-HU08
@@ -120,6 +128,11 @@ SAe_Smart_Finder/
 │
 ├── docker/                          # Dockerfile Python 3.12 slim
 ├── data/                            # Référentiel de recettes JSON
+├── evals/                           # Jeu d'évaluation du VLM et rapport
+│   ├── README.md
+│   ├── dataset.json
+│   └── run_vlm_eval.py
+├── .env.example                     # Exemple de configuration locale
 ├── .github/workflows/ci.yml         # CI avec tests, linting, coverage ≥80%
 ├── CONTRIBUTING.md                  # Guide de contribution
 └── README.md                        # Ce fichier
@@ -146,7 +159,7 @@ ruff check src/ tests/
 ruff format --check src/ tests/
 ```
 
-Le CI vérifie l'ensemble de la suite (plus 73 tests) avec une couverture >90%.
+La CI exécute la suite de tests avec une couverture minimale de 80 % imposée par la CI.
 
 ## Notes de version
 
@@ -156,7 +169,7 @@ Le CI vérifie l'ensemble de la suite (plus 73 tests) avec une couverture >90%.
 ## Cibles du projet
 
 - **Documentation** : 8 histoires utilisateur HU01-HU08, architecture complète, 3 sprints techniques, guides de présentation et de recette.
-- **Tests** : Passage de 52 tests à plus de 70 tests unitaires couvrant tous les contrats d'API.
+- **Tests** : Suite de tests unitaires couvrant les contrats d'API et les flux métier.
 - **CI/CD** : Tests, linting et formatage automatisés avec couverture >=80%, infrastructure Docker Compose avec PostgreSQL + pgvector + Ollama.
 - **IA locale** : Serveur Ollama IUT (`qwen3-vl:8b-instruct`, `gemma4:26b`, `embeddinggemma:latest`) sans appel API cloud.
 - **Validation** : Tests adversariaux, gestion des erreurs, contrats Pydantic stricts pour prévenir les hallucinations de l'IA.

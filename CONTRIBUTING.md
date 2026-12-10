@@ -2,12 +2,13 @@
 
 ## Stratégie de branches
 
-Notre dépôt suit un workflow strict de type Git Flow simplifié :
+Le flux observé dans l'historique est : branche de travail, Pull Request vers
+`main`, puis fusion après validation de la CI.
 
 | Branche | Rôle |
 |---|---|
-| `main` | Version stable, validée et livrable (tags de version). On ne commit **jamais** directement dessus. |
-| `dev` | Branche d'intégration principale. Toutes les branches de travail fusionnent ici en premier. |
+| `main` | Branche de référence et d'intégration. On ne commit **jamais** directement dessus. |
+| `dev` | Branche historique, non utilisée depuis le 25/11/2026. |
 | `feat/<nom>` | Nouvelle fonctionnalité (ex. `feat/vector-recipe-search`) |
 | `fix/<nom>` | Correction de bug (ex. `fix/json-output-timeout`) |
 | `docs/<nom>` | Documentation et suivi de projet (ex. `docs/user-stories`) |
@@ -15,7 +16,7 @@ Notre dépôt suit un workflow strict de type Git Flow simplifié :
 
 **Workflow :**
 ```
-feat/xxx ou docs/xxx  →  dev  →  main (via Pull Request validée)
+branche de travail  →  Pull Request vers main  →  CI verte  →  fusion
 ```
 
 ## Convention de commits
@@ -44,7 +45,7 @@ chore(ci): configurer le seuil de couverture à 80%
 
 ### Validation locale requise avant PR
 
-Exécuter manuellement **toutes** les commandes suivantes avant de soumettre une Pull Request (valider directement sur la branche `feat/expand-tests`) :
+Exécuter manuellement **toutes** les commandes suivantes avant de soumettre une Pull Request :
 
 1. **Démarrage de l'environnement Docker**
    ```bash
@@ -77,10 +78,11 @@ Exécuter manuellement **toutes** les commandes suivantes avant de soumettre une
 
 ### Processus de Pull Request
 
-1. **Créer une branche explicite à partir de `dev`**
+1. **Créer une branche explicite à partir de `main`**
    ```bash
-   git checkout dev
-   git checkout -b feat/<nom-travaillable>
+   git switch main
+   git pull --ff-only origin main
+   git switch -c feat/<nom>
    ```
 
 2. **Respecter les conventions de commit**
@@ -96,9 +98,9 @@ Exécuter manuellement **toutes** les commandes suivantes avant de soumettre une
 
 4. **Remplir intégralement le modèle de Pull Request** (objectif, US liées, validation des tests et de la couverture, scénarios de test réels).
 
-5. **Soumettre la PR** vers `dev`.
+5. **Soumettre la PR** vers `main`.
 
-6. **Révision et fusion** (fusion avec `dev` si toutes les validations passent).
+6. **Révision et fusion** : attendre que les checks requis de la CI soient verts avant de fusionner la PR.
 
 ## Exigences spécifiques à ce projet
 
@@ -147,11 +149,11 @@ Exécuter manuellement **toutes** les commandes suivantes avant de soumettre une
 
 Lors de la préparation de la livraison, vérifier les points suivants :
 
-1. **CI verte** sur la branche `dev` avec tous les tests passant
+1. **CI verte** sur la PR vers `main` avec tous les tests passant
 2. **Tests localisés** avec éxécution manuelle réussie
 3. **Documentation** complète et prête à être présentée au jury
 4. **Code bien structuré** avec une couverture de test minimale >= 80%
 5. **Toutes les user stories** HU01-HU08 sont implémentées et testées
 6. **Guides de présentation** (`docs/demo.md` et `docs/recette.md`) finalisés avec les scénarios de test actualisés
 
-Après la livraison, fusionner `feat/expand-tests` dans `dev`, puis fusionner `dev` dans `main` via PR validée avec toutes les preuves de test actualisées.
+Après validation de la CI et de la revue, fusionner la Pull Request dans `main`.
