@@ -18,7 +18,7 @@ Ce guide détaille les étapes pas à pas pour réaliser une démonstration flui
    ```bash
    docker compose up --build -d
    ```
-3. Vérifier que les recettes sont bien importées et indexées :
+5. Vérifier que les recettes sont bien importées et indexées :
    ```bash
    python scripts/import_recipes.py
    python scripts/index_recipe_embeddings.py
