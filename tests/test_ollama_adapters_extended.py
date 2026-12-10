@@ -54,9 +54,7 @@ class OllamaAdaptersExtendedTests(unittest.IsolatedAsyncioTestCase):
     async def test_embedding_invalid_vector_type(self):
         emb = OllamaEmbedding(model="emb", host="http://localhost:11434", timeout=120.0)
         with (
-            patch.object(
-                emb, "_post", return_value={"embeddings": [["not_a_float"]]}
-            ),
+            patch.object(emb, "_post", return_value={"embeddings": [["not_a_float"]]}),
             self.assertRaises(OllamaResponseError),
         ):
             await emb.embed("test")
