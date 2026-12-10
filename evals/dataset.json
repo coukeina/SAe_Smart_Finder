@@ -1,0 +1,14 @@
+[
+  {
+    "image": "photo_01.jpg",
+    "ingredients_attendus": ["tomates", "oignon", "poivron"]
+  },
+  {
+    "image": "photo_02.jpg",
+    "ingredients_attendus": ["pommes", "carottes", "lait"]
+  },
+  {
+    "image": "photo_03.jpg",
+    "ingredients_attendus": ["courgettes", "œufs", "fromage"]
+  }
+]
