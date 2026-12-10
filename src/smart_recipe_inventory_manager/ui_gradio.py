@@ -1182,9 +1182,8 @@ L'IA ne doit utiliser que les aliments réellement détectés.
 
         # =========================
         # STEP 3 — RECIPES
-        # Cachées au démarrage
         # =========================
-        with gr.Column(visible=False):
+        with gr.Column(elem_id="recipes-section"):
 
             gr.HTML(
                 """
