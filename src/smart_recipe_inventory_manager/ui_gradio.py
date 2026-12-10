@@ -1,3 +1,4 @@
+import asyncio
 import json
 import math
 from collections.abc import Sequence
@@ -13,6 +14,15 @@ from .ollama_client.base import (
     OllamaError,
     OllamaResponseError,
 )
+from .ollama_client.ollama_wrapper_iut import (
+    OllamaConnectionError as WrapperConnectionError,
+)
+from .ollama_client.ollama_wrapper_iut import (
+    OllamaResponseError as WrapperResponseError,
+)
+from .ollama_client.ollama_wrapper_iut import (
+    OllamaWrapper,
+)
 from .service.core import RecipeInputError, analyze_photo, recipes_from_ingredients
 from .service.inventory import (
     InventoryInputError,
@@ -22,13 +32,6 @@ from .service.inventory import (
 from .storage.inventory_repository import InventoryRepositoryError
 from .storage.recipe_repository import RecipeRepositoryError
 
-import asyncio
-
-from .ollama_client.ollama_wrapper_iut import (
-    OllamaConnectionError,
-    OllamaResponseError,
-    OllamaWrapper,
-)
 
 def save_json(name: str, payload: dict[str, object], stamp: str) -> Path:
     output_dir = Path(settings.output_dir)
@@ -278,6 +281,7 @@ def refresh_inventory() -> tuple[list[list[object]], str]:
     except InventoryRepositoryError as error:
         return [], str(error)
     return rows, f"{len(rows)} ingrédient(s) dans l'inventaire."
+
 
 CUSTOM_CSS = """
 /* ==========================================
@@ -909,9 +913,13 @@ body {
 }
 }
 """
+
+
 def reveal_preferences():
     """Reveal recipe preferences after ingredient validation."""
     return gr.update(visible=True)
+
+
 async def check_ollama_from_ui() -> str:
     def check() -> str:
         client = OllamaWrapper(
@@ -925,8 +933,9 @@ async def check_ollama_from_ui() -> str:
 
     try:
         return await asyncio.to_thread(check)
-    except (OllamaConnectionError, OllamaResponseError) as error:
+    except (WrapperConnectionError, WrapperResponseError) as error:
         return f"Échec du test Ollama : {error}"
+
 
 def build_demo() -> gr.Blocks:
     """Build the SmartFinder user interface."""
@@ -945,7 +954,6 @@ def build_demo() -> gr.Blocks:
             ],
         ),
     ) as demo:
-
         # =========================
         # HEADER
         # =========================
@@ -1015,8 +1023,8 @@ def build_demo() -> gr.Blocks:
             )
 
         with gr.Column():
-                gr.Markdown(
-                    """
+            gr.Markdown(
+                """
 ### Une bonne photo fait toute la différence
 
 Pour obtenir une détection plus précise :
@@ -1028,22 +1036,20 @@ Pour obtenir une détection plus précise :
 
 L'IA ne doit utiliser que les aliments réellement détectés.
                     """
-                )
+            )
 
-                ingredients_button = gr.Button(
-                    "Analyser ma photo",
-                    variant="primary",
-                    elem_classes=["sf-primary-btn"],
-                )
+            ingredients_button = gr.Button(
+                "Analyser ma photo",
+                variant="primary",
+                elem_classes=["sf-primary-btn"],
+            )
 
-        ingredients_status = gr.Markdown(
-            elem_classes=["sf-status"]
-        )
+        ingredients_status = gr.Markdown(elem_classes=["sf-status"])
         # =========================
         # STEP 2 — INGREDIENTS
         # =========================
         gr.HTML(
-    """
+            """
     <div style="
         padding: 28px 26px;
         height: 100%;
@@ -1111,7 +1117,7 @@ L'IA ne doit utiliser que les aliments réellement détectés.
 
     </div>
     """
-)
+        )
 
         ingredients_output = gr.Dataframe(
             headers=["Aliment", "Quantité", "Maturité"],
@@ -1134,7 +1140,6 @@ L'IA ne doit utiliser que les aliments réellement détectés.
         # Cachées au démarrage
         # =========================
         with gr.Column() as preferences_section:
-
             gr.HTML(
                 """
                 <div class="sf-divider sf-section-title">
@@ -1148,7 +1153,6 @@ L'IA ne doit utiliser que les aliments réellement détectés.
             )
 
             with gr.Row():
-
                 servings_input = gr.Radio(
                     choices=["1", "2", "3", "4+"],
                     value="2",
@@ -1182,10 +1186,8 @@ L'IA ne doit utiliser que les aliments réellement détectés.
 
         # =========================
         # STEP 3 — RECIPES
-        # Cachées au démarrage
         # =========================
-        with gr.Column(visible=False):
-
+        with gr.Column(elem_id="recipes-section"):
             gr.HTML(
                 """
                 <div class="sf-divider sf-section-title">
@@ -1207,7 +1209,7 @@ Choisis tes préférences puis lance la génération.
                 """,
                 elem_classes=["sf-recipes"],
             )
-                # =========================
+            # =========================
         # INVENTORY
         # =========================
         gr.HTML(
@@ -1281,7 +1283,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
             fn=reveal_preferences,
             outputs=[preferences_section],
         )
-        
+
         # Pour l'instant on conserve exactement le callback backend
         # existant. Les contrôles portions/temps seront connectés
         # à l'étape suivante.
@@ -1294,7 +1296,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 time_input,
             ],
             outputs=[recipe_output],
-            
         )
 
         confirm_button.click(

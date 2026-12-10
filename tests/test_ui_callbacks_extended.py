@@ -3,6 +3,7 @@ import unittest
 from smart_recipe_inventory_manager.ui_gradio import (
     _clean_number,
     _format_metrics,
+    build_demo,
     propose_recipes,
     show_ingredients,
 )
@@ -20,6 +21,17 @@ class UiCallbacksExtendedTests(unittest.IsolatedAsyncioTestCase):
         formatted = _format_metrics(metrics)
         self.assertIn("Latence VLM", formatted)
         self.assertIn("non disponible", formatted)
+
+    def test_recipe_section_is_visible_in_build_demo(self):
+        demo = build_demo()
+        recipe_section = next(
+            component
+            for component in demo.config["components"]
+            if component["type"] == "column"
+            and component["props"].get("elem_id") == "recipes-section"
+        )
+
+        self.assertTrue(recipe_section["props"].get("visible", True))
 
     async def test_show_ingredients_no_image(self):
         rows, msg = await show_ingredients(None)

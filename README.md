@@ -39,32 +39,44 @@ git clone https://github.com/coukeina/SAe_Smart_Finder.git
 cd SAe_Smart_Finder
 ```
 
-2. Lancer les services avec Docker :
-
-```bash
-docker compose up --build
-```
-
-3. Vérifier que les variables `.env` pointent vers Ollama IUT :
+2. Créer le fichier de configuration local :
 
 ```bash
 cp .env.example .env
 ```
 
-Le serveur IUT est accessible à `http://10.22.28.190:11434`.
+Le fichier `.env.example` utilise `DB_HOST=localhost` et `DB_PORT=15432`
+pour lancer l'application depuis l'hôte. Dans Docker Compose, le conteneur
+`app` utilise automatiquement `DB_HOST=pg` et `DB_PORT=5432`.
 
-4. Importer et indexer les recettes :
+3. Choisir le mode de lancement :
 
-```bash
-python scripts/import_recipes.py
-python scripts/index_recipe_embeddings.py
-```
+   - **Docker Compose** — démarrer PostgreSQL et l'application :
 
-5. Lancer l'application :
+     ```bash
+     docker compose up --build
+     ```
 
-```bash
-python -m smart_recipe_inventory_manager
-```
+     L'interface est disponible à `http://localhost:7860`.
+
+   - **Application hors Docker** — démarrer PostgreSQL, installer le projet
+     et lancer Gradio sur l'hôte :
+
+     ```bash
+     docker compose up -d pg
+     python -m pip install -e .
+     python -m smart_recipe_inventory_manager.ui_gradio
+     ```
+
+Le serveur Ollama de l'IUT est configuré par défaut à
+`http://10.22.28.190:11434`.
+
+4. Importer et indexer les recettes si nécessaire :
+
+   ```bash
+   python scripts/import_recipes.py
+   python scripts/index_recipe_embeddings.py
+   ```
 
 ## Organisation du dépôt
 
@@ -91,6 +103,7 @@ SAe_Smart_Finder/
 ├── docs/                            # Documentation complète
 │   ├── user_stories.md              # 8 histoires utilisateur HU01-HU08
 │   ├── architecture.md              # Architecture en couches
+│   ├── adr/                          # Décisions d'architecture
 │   ├── demo.md                      # Guide de présentation
 │   ├── monitoring/                  # Rapports de sprint
 │   └── ...
@@ -104,6 +117,8 @@ SAe_Smart_Finder/
 ├── CONTRIBUTING.md                  # Guide de contribution
 └── README.md                        # Ce fichier
 ```
+
+Les décisions sont détaillées dans les [ADR](docs/adr/).
 
 ## Fonctionnement
 

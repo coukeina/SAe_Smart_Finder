@@ -1,8 +1,9 @@
-
 # ------------------------------
 # Exceptions spécifiques (pédagogie + robustesse)
 # ------------------------------
-from __future__ import annotations  # Permet les annotations de types en avant-référence (Python < 3.11)
+from __future__ import (
+    annotations,  # Permet les annotations de types en avant-référence (Python < 3.11)
+)
 
 import base64  # Encodage base64 requis pour envoyer des images à /api/generate
 import json  # Sérialisation/désérialisation JSON
@@ -10,14 +11,15 @@ import shutil  # Pour trouver l'exécutable "ollama" dans le PATH
 import socket  # Pour tester rapidement si un port TCP est ouvert
 import subprocess  # Pour lancer "ollama serve"
 import time  # Pour boucler avec un timeout lors du démarrage serveur
+from collections.abc import Mapping  # Types
 from dataclasses import dataclass  # Modèles de données simples et typés
 from pathlib import Path  # Manipulation robuste des chemins
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Union  # Types
-
+from typing import Any
 
 # ------------------------------
 # Exceptions spécifiques (pédagogie + robustesse)
 # ------------------------------
+
 
 class OllamaError(RuntimeError):
     """Erreur générique pour les opérations Ollama."""
@@ -39,41 +41,46 @@ class OllamaServerStartError(OllamaError):
 # Dataclasses pour structurer les réponses (lisible + typé)
 # ------------------------------
 
+
 @dataclass(frozen=True, slots=True)
 class OllamaModelDetails:
     """Détails d'un modèle, tels que renvoyés dans /api/tags."""
-    format: Optional[str] = None
-    family: Optional[str] = None
-    families: Optional[List[str]] = None
-    parameter_size: Optional[str] = None
-    quantization_level: Optional[str] = None
+
+    format: str | None = None
+    family: str | None = None
+    families: list[str] | None = None
+    parameter_size: str | None = None
+    quantization_level: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class OllamaModelInfo:
     """Informations de base sur un modèle installé (issu de /api/tags)."""
+
     name: str
-    modified_at: Optional[str] = None
-    size: Optional[int] = None
-    digest: Optional[str] = None
-    details: Optional[OllamaModelDetails] = None
+    modified_at: str | None = None
+    size: int | None = None
+    digest: str | None = None
+    details: OllamaModelDetails | None = None
 
 
 @dataclass(frozen=True, slots=True)
 class OllamaGenerateResult:
     """Résultat simplifié de /api/generate en mode stream=false."""
+
     response: str
-    model: Optional[str] = None
-    done: Optional[bool] = None
-    total_duration: Optional[int] = None  # ns (souvent)
-    load_duration: Optional[int] = None
-    prompt_eval_count: Optional[int] = None
-    eval_count: Optional[int] = None
+    model: str | None = None
+    done: bool | None = None
+    total_duration: int | None = None  # ns (souvent)
+    load_duration: int | None = None
+    prompt_eval_count: int | None = None
+    eval_count: int | None = None
 
 
 # ------------------------------
 # Wrapper principal
 # ------------------------------
+
 
 class OllamaWrapper:
     """
@@ -90,7 +97,7 @@ class OllamaWrapper:
     # Constructeur : on fixe l'hôte/timeout et on prépare des valeurs par défaut.
     def __init__(
         self,
-        #base_url: str = "http://10.22.28.190:11434",
+        # base_url: str = "http://10.22.28.190:11434",
         base_url: str = "http://10.22.28.190:11434",
         timeout_s: float = 60.0,
     ) -> None:
@@ -121,7 +128,7 @@ class OllamaWrapper:
         *,
         wait: bool = True,
         wait_timeout_s: float = 10.0,
-        extra_env: Optional[Mapping[str, str]] = None,
+        extra_env: Mapping[str, str] | None = None,
     ) -> subprocess.Popen[bytes]:
         """
         Lance `ollama serve` via subprocess.
@@ -138,14 +145,14 @@ class OllamaWrapper:
             OllamaServerStartError: si ollama n'est pas trouvé ou ne démarre pas.
         """
         # Vérifie que l'exécutable "ollama" est présent dans le PATH.
-        ollama_path: Optional[str] = shutil.which("ollama")
+        ollama_path: str | None = shutil.which("ollama")
         if ollama_path is None:
             raise OllamaServerStartError(
                 "Exécutable 'ollama' introuvable. Installe Ollama et/ou ajoute-le au PATH."
             )
 
         # Prépare l'environnement du processus.
-        env: Dict[str, str] = dict(**(extra_env or {}))  # Copie défensive
+        env: dict[str, str] = dict(**(extra_env or {}))  # Copie défensive
         # Note : on laisse le reste de l'environnement hérité du parent (comportement standard).
 
         # Lance le serveur : stdout/stderr sont capturés pour debug/enseignement.
@@ -199,9 +206,9 @@ class OllamaWrapper:
         # (pédagogiquement : clair ; production : on pourrait utiliser urllib.parse).
         url: str = self._base_url
         if url.startswith("http://"):
-            url = url[len("http://"):]
+            url = url[len("http://") :]
         elif url.startswith("https://"):
-            url = url[len("https://"):]
+            url = url[len("https://") :]
         # Si pas de port explicite, Ollama utilise 11434.
         if ":" in url:
             host, port_str = url.split(":", 1)
@@ -223,7 +230,7 @@ class OllamaWrapper:
             raise OllamaResponseError(f"Réponse /api/version inattendue: {payload!r}")
         return version
 
-    def list_models(self) -> List[OllamaModelInfo]:
+    def list_models(self) -> list[OllamaModelInfo]:
         """
         Liste les modèles installés via GET /api/tags. :contentReference[oaicite:4]{index=4}
         """
@@ -232,7 +239,7 @@ class OllamaWrapper:
         if not isinstance(raw_models, list):
             raise OllamaResponseError(f"Réponse /api/tags inattendue: {payload!r}")
 
-        models: List[OllamaModelInfo] = []
+        models: list[OllamaModelInfo] = []
         for item in raw_models:
             # Chaque entrée doit être un dict.
             if not isinstance(item, dict):
@@ -244,22 +251,38 @@ class OllamaWrapper:
 
             # Détails optionnels.
             raw_details = item.get("details")
-            details: Optional[OllamaModelDetails] = None
+            details: OllamaModelDetails | None = None
             if isinstance(raw_details, dict):
                 details = OllamaModelDetails(
-                    format=raw_details.get("format") if isinstance(raw_details.get("format"), str) else None,
-                    family=raw_details.get("family") if isinstance(raw_details.get("family"), str) else None,
-                    families=raw_details.get("families") if isinstance(raw_details.get("families"), list) else None,
-                    parameter_size=raw_details.get("parameter_size") if isinstance(raw_details.get("parameter_size"), str) else None,
-                    quantization_level=raw_details.get("quantization_level") if isinstance(raw_details.get("quantization_level"), str) else None,
+                    format=raw_details.get("format")
+                    if isinstance(raw_details.get("format"), str)
+                    else None,
+                    family=raw_details.get("family")
+                    if isinstance(raw_details.get("family"), str)
+                    else None,
+                    families=raw_details.get("families")
+                    if isinstance(raw_details.get("families"), list)
+                    else None,
+                    parameter_size=raw_details.get("parameter_size")
+                    if isinstance(raw_details.get("parameter_size"), str)
+                    else None,
+                    quantization_level=raw_details.get("quantization_level")
+                    if isinstance(raw_details.get("quantization_level"), str)
+                    else None,
                 )
 
             models.append(
                 OllamaModelInfo(
                     name=name,
-                    modified_at=item.get("modified_at") if isinstance(item.get("modified_at"), str) else None,
-                    size=item.get("size") if isinstance(item.get("size"), int) else None,
-                    digest=item.get("digest") if isinstance(item.get("digest"), str) else None,
+                    modified_at=item.get("modified_at")
+                    if isinstance(item.get("modified_at"), str)
+                    else None,
+                    size=item.get("size")
+                    if isinstance(item.get("size"), int)
+                    else None,
+                    digest=item.get("digest")
+                    if isinstance(item.get("digest"), str)
+                    else None,
                     details=details,
                 )
             )
@@ -275,8 +298,8 @@ class OllamaWrapper:
         *,
         model: str,
         prompt: str,
-        system: Optional[str] = None,
-        options: Optional[Mapping[str, Any]] = None,
+        system: str | None = None,
+        options: Mapping[str, Any] | None = None,
     ) -> OllamaGenerateResult:
         """
         Appelle POST /api/generate en texte seul (stream=false). :contentReference[oaicite:5]{index=5}
@@ -290,10 +313,10 @@ class OllamaWrapper:
         Returns:
             OllamaGenerateResult : réponse texte + quelques métriques si présentes.
         """
-        body: Dict[str, Any] = {
-            "model": model,       # Modèle ciblé
-            "prompt": prompt,     # Prompt texte
-            "stream": False,      # On veut une réponse complète en une fois
+        body: dict[str, Any] = {
+            "model": model,  # Modèle ciblé
+            "prompt": prompt,  # Prompt texte
+            "stream": False,  # On veut une réponse complète en une fois
         }
 
         # Ajoute le système si fourni.
@@ -313,12 +336,22 @@ class OllamaWrapper:
 
         return OllamaGenerateResult(
             response=response_text,
-            model=payload.get("model") if isinstance(payload.get("model"), str) else None,
+            model=payload.get("model")
+            if isinstance(payload.get("model"), str)
+            else None,
             done=payload.get("done") if isinstance(payload.get("done"), bool) else None,
-            total_duration=payload.get("total_duration") if isinstance(payload.get("total_duration"), int) else None,
-            load_duration=payload.get("load_duration") if isinstance(payload.get("load_duration"), int) else None,
-            prompt_eval_count=payload.get("prompt_eval_count") if isinstance(payload.get("prompt_eval_count"), int) else None,
-            eval_count=payload.get("eval_count") if isinstance(payload.get("eval_count"), int) else None,
+            total_duration=payload.get("total_duration")
+            if isinstance(payload.get("total_duration"), int)
+            else None,
+            load_duration=payload.get("load_duration")
+            if isinstance(payload.get("load_duration"), int)
+            else None,
+            prompt_eval_count=payload.get("prompt_eval_count")
+            if isinstance(payload.get("prompt_eval_count"), int)
+            else None,
+            eval_count=payload.get("eval_count")
+            if isinstance(payload.get("eval_count"), int)
+            else None,
         )
 
     def generate_with_image(
@@ -326,10 +359,10 @@ class OllamaWrapper:
         *,
         model: str,
         prompt: str,
-        image: Union[str, Path, bytes],
-        image_mime_hint: Optional[str] = None,
-        system: Optional[str] = None,
-        options: Optional[Mapping[str, Any]] = None,
+        image: str | Path | bytes,
+        image_mime_hint: str | None = None,
+        system: str | None = None,
+        options: Mapping[str, Any] | None = None,
     ) -> OllamaGenerateResult:
         """
         Appelle POST /api/generate avec une image (multimodal).
@@ -359,11 +392,11 @@ class OllamaWrapper:
         # Encode en base64 (ASCII) comme attendu par l'API.
         image_b64: str = base64.b64encode(image_bytes).decode("ascii")
 
-        body: Dict[str, Any] = {
-            "model": model,           # Modèle multimodal
-            "prompt": prompt,         # Prompt
-            "images": [image_b64],    # Liste base64 (même pour une seule image)
-            "stream": False,          # Réponse complète
+        body: dict[str, Any] = {
+            "model": model,  # Modèle multimodal
+            "prompt": prompt,  # Prompt
+            "images": [image_b64],  # Liste base64 (même pour une seule image)
+            "stream": False,  # Réponse complète
         }
 
         # Ajoute le système si fourni.
@@ -381,16 +414,28 @@ class OllamaWrapper:
 
         response_text = payload.get("response")
         if not isinstance(response_text, str):
-            raise OllamaResponseError(f"Réponse /api/generate (image) inattendue: {payload!r}")
+            raise OllamaResponseError(
+                f"Réponse /api/generate (image) inattendue: {payload!r}"
+            )
 
         return OllamaGenerateResult(
             response=response_text,
-            model=payload.get("model") if isinstance(payload.get("model"), str) else None,
+            model=payload.get("model")
+            if isinstance(payload.get("model"), str)
+            else None,
             done=payload.get("done") if isinstance(payload.get("done"), bool) else None,
-            total_duration=payload.get("total_duration") if isinstance(payload.get("total_duration"), int) else None,
-            load_duration=payload.get("load_duration") if isinstance(payload.get("load_duration"), int) else None,
-            prompt_eval_count=payload.get("prompt_eval_count") if isinstance(payload.get("prompt_eval_count"), int) else None,
-            eval_count=payload.get("eval_count") if isinstance(payload.get("eval_count"), int) else None,
+            total_duration=payload.get("total_duration")
+            if isinstance(payload.get("total_duration"), int)
+            else None,
+            load_duration=payload.get("load_duration")
+            if isinstance(payload.get("load_duration"), int)
+            else None,
+            prompt_eval_count=payload.get("prompt_eval_count")
+            if isinstance(payload.get("prompt_eval_count"), int)
+            else None,
+            eval_count=payload.get("eval_count")
+            if isinstance(payload.get("eval_count"), int)
+            else None,
         )
 
     # --------------------------
@@ -402,14 +447,14 @@ class OllamaWrapper:
         *,
         model: str,
         text: str,
-    ) -> List[float]:
+    ) -> list[float]:
         """
         Génère un embedding.
 
         Note doc : l'endpoint "Generate Embedding" a été supersédé par /api/embed
         (selon docs/api.md). :contentReference[oaicite:7]{index=7}
         """
-        body: Dict[str, Any] = {"model": model, "input": text}
+        body: dict[str, Any] = {"model": model, "input": text}
         payload = self._http_request_json("POST", "/api/embed", body=body)
 
         # Selon versions, la forme peut varier ; on vise un cas courant : {"embeddings":[[...]]} ou {"embedding":[...]}.
@@ -420,7 +465,9 @@ class OllamaWrapper:
 
         if isinstance(payload.get("embeddings"), list) and payload["embeddings"]:
             first = payload["embeddings"][0]
-            if isinstance(first, list) and all(isinstance(x, (int, float)) for x in first):
+            if isinstance(first, list) and all(
+                isinstance(x, (int, float)) for x in first
+            ):
                 return [float(x) for x in first]
 
         raise OllamaResponseError(f"Réponse /api/embed inattendue: {payload!r}")
@@ -434,8 +481,8 @@ class OllamaWrapper:
         method: str,
         path: str,
         *,
-        body: Optional[Mapping[str, Any]],
-    ) -> Dict[str, Any]:
+        body: Mapping[str, Any] | None,
+    ) -> dict[str, Any]:
         """
         Exécute une requête HTTP et retourne un dict JSON.
 
@@ -450,13 +497,13 @@ class OllamaWrapper:
         url: str = urljoin(self._base_url + "/", path.lstrip("/"))
 
         # Prépare les headers.
-        headers: Dict[str, str] = {
-            "Accept": "application/json",            # On attend du JSON
-            "Content-Type": "application/json",      # Si body présent
+        headers: dict[str, str] = {
+            "Accept": "application/json",  # On attend du JSON
+            "Content-Type": "application/json",  # Si body présent
         }
 
         # Sérialise le body en JSON si nécessaire.
-        data: Optional[bytes]
+        data: bytes | None
         if body is None:
             data = None
         else:
@@ -476,7 +523,9 @@ class OllamaWrapper:
                 raw: bytes = response.read()  # Lit tout le corps
         except urllib.error.URLError as e:
             # Typiquement : connection refused, host unreachable, timeout, etc.
-            raise OllamaConnectionError(f"Impossible de joindre Ollama à {url}: {e}") from e
+            raise OllamaConnectionError(
+                f"Impossible de joindre Ollama à {url}: {e}"
+            ) from e
         except Exception as e:
             # Autres erreurs réseau inattendues.
             raise OllamaConnectionError(f"Erreur réseau vers {url}: {e}") from e
