@@ -154,25 +154,84 @@ def _rows_to_ingredients(rows: list[list[object]] | None) -> list[dict[str, obje
 
 async def show_ingredients(
     image_path: str | None,
+    photo_paths: str | list[str] | None = None,
 ) -> tuple[list[list[object]], str]:
-    if not image_path:
+    selected_paths: list[str] = []
+    if image_path:
+        selected_paths.append(image_path)
+
+    if isinstance(photo_paths, list):
+        selected_paths.extend(path for path in photo_paths if isinstance(path, str))
+    elif isinstance(photo_paths, str):
+        selected_paths.append(photo_paths)
+
+    # Évite d'analyser deux fois la même photo si elle est aussi présente
+    # dans les deux contrôles d'import.
+    selected_paths = list(dict.fromkeys(selected_paths))
+    if not selected_paths:
         return [], "Aucune image sélectionnée. Ajoutez une photo puis réessayez."
 
-    try:
-        analysis = await analyze_photo(image_path)
-    except OSError:
-        return [], "La photo n'a pas pu être lue. Choisissez un autre fichier."
-    except (OllamaError, RecipeInputError) as error:
-        return [], _error_message(
-            error,
-            context_hint=(
-                "La photo contient trop d'informations pour être analysée. "
-                "Essayez une photo plus rapprochée."
-            ),
-            retry_hint="Réessayez avec une autre photo.",
-        )
+    ingredients: list[dict[str, object]] = []
+    errors: list[str] = []
+    vision_latency: list[float] = []
 
-    ingredients = analysis["ingredients"]
+    for path in selected_paths:
+        try:
+            analysis = await analyze_photo(path)
+        except OSError:
+            errors.append("une photo n'a pas pu être lue")
+            continue
+        except (OllamaError, RecipeInputError) as error:
+            errors.append(_error_message(
+                error,
+                context_hint=(
+                    "Une photo contient trop d'informations pour être analysée. "
+                    "Essayez une photo plus rapprochée."
+                ),
+                retry_hint="Réessayez avec une autre photo.",
+            ))
+            continue
+
+        detected = analysis.get("ingredients", [])
+        if isinstance(detected, list):
+            ingredients.extend(
+                item for item in detected if isinstance(item, dict)
+            )
+
+        metrics = analysis.get("metrics")
+        if isinstance(metrics, dict):
+            latency = metrics.get("vision_latency_ms")
+            if isinstance(latency, (int, float)) and not isinstance(latency, bool):
+                vision_latency.append(float(latency))
+
+    if not ingredients:
+        if errors:
+            return [], " ".join(dict.fromkeys(errors))
+        return [], "Aucun ingrédient utilisable n'a été détecté dans les photos."
+
+    # Fusionne les doublons provenant de plusieurs photos.
+    merged: dict[str, dict[str, object]] = {}
+    for item in ingredients:
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            continue
+        key = name.strip().casefold()
+        if key not in merged:
+            merged[key] = dict(item)
+            merged[key]["name"] = name.strip()
+            continue
+
+        quantity = item.get("quantity")
+        existing_quantity = merged[key].get("quantity")
+        if (
+            isinstance(quantity, (int, float))
+            and not isinstance(quantity, bool)
+            and isinstance(existing_quantity, (int, float))
+            and not isinstance(existing_quantity, bool)
+        ):
+            merged[key]["quantity"] = existing_quantity + quantity
+
+    ingredients = list(merged.values())
     ingredient_rows = [
         [item.get("name"), item.get("quantity"), item.get("maturity")]
         for item in ingredients
@@ -181,9 +240,13 @@ async def show_ingredients(
         f"{len(ingredient_rows)} ingrédient(s) détecté(s) par l'IA. "
         "Vous pouvez maintenant proposer des recettes."
     )
-    metrics = analysis.get("metrics")
-    if isinstance(metrics, dict):
-        message += "\n\n" + _format_metrics(metrics, VISION_METRICS)
+    if vision_latency:
+        message += "\n\n" + _format_metrics(
+            {"vision_latency_ms": sum(vision_latency) / len(vision_latency)},
+            VISION_METRICS,
+        )
+    if errors:
+        message += "\n\nCertaines photos n'ont pas pu être analysées."
     try:
         save_json(
             "ingredients",
@@ -1022,6 +1085,13 @@ def build_demo() -> gr.Blocks:
                 elem_classes=["sf-image"],
             )
 
+            photos_input = gr.File(
+                label="Importer plusieurs photos",
+                file_count="multiple",
+                file_types=["image"],
+                type="filepath",
+            )
+
         with gr.Column():
             gr.Markdown(
                 """
@@ -1275,7 +1345,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
 
         ingredients_button.click(
             fn=show_ingredients,
-            inputs=[image_input],
+            inputs=[image_input, photos_input],
             outputs=[
                 ingredients_output,
                 ingredients_status,
