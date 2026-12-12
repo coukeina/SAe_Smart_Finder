@@ -42,6 +42,7 @@ Liste uniquement les aliments clairement visibles.
 N'invente aucun aliment.
 Estime une quantité uniquement si elle est visible.
 Indique la maturité seulement lorsqu'elle est visible.
+Recherche aussi les œufs, produits laitiers, viandes, boissons, fruits, légumes, bocaux et aliments emballés lorsqu'ils sont identifiables.
 
 Réponds strictement avec ce JSON :
 {
