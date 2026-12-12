@@ -38,10 +38,12 @@ def _is_detected_ingredient(recipe_ingredient: str, detected_names: set[str]) ->
 
 DETECTION_PROMPT = """
 Analyse cette photo de frigo, placard ou aliments sur une table.
+Examine l'image zone par zone, notamment les étagères et la porte du frigo.
 Liste uniquement les aliments clairement visibles.
 N'invente aucun aliment.
 Estime une quantité uniquement si elle est visible.
 Indique la maturité seulement lorsqu'elle est visible.
+Recherche aussi les œufs, produits laitiers, viandes, boissons, fruits, légumes, bocaux et aliments emballés lorsqu'ils sont identifiables.
 
 Réponds strictement avec ce JSON :
 {
