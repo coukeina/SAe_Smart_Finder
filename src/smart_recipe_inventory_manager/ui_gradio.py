@@ -1017,7 +1017,7 @@ def build_demo() -> gr.Blocks:
             image_input = gr.Image(
                 label="Photo de tes aliments",
                 type="filepath",
-                sources=["upload", "clipboard"],
+                sources=["upload", "clipboard", "webcam"],
                 height=330,
                 elem_classes=["sf-image"],
             )
