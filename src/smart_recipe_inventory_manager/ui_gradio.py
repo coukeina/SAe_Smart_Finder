@@ -4,6 +4,7 @@ import math
 from collections.abc import Sequence
 from datetime import datetime
 from pathlib import Path
+from pyexpat.errors import messages
 
 import gradio as gr
 
@@ -251,7 +252,7 @@ async def show_ingredients(
         save_json(
             "ingredients",
             {"ingredients": ingredients},
-            f"{datetime.now():%Y%m%d_%H%M%S}",
+            f"{datetime.now():%Y%m%d_%H%M%S_%f}",
         )
     except OSError:
         message += "\n\nLe fichier JSON n'a pas pu être enregistré."
@@ -304,7 +305,7 @@ async def propose_recipes(
     if isinstance(metrics, dict):
         message += "\n\n### Métriques\n" + _format_metrics(metrics, GENERATION_METRICS)
     try:
-        save_json("recipes", {"recipes": recipes}, f"{datetime.now():%Y%m%d_%H%M%S}")
+        save_json("recipes", {"recipes": recipes}, f"{datetime.now():%Y%m%d_%H%M%S_%f}")
     except OSError:
         message += "\n\nLe fichier JSON n'a pas pu être enregistré."
     return message
@@ -1190,6 +1191,7 @@ L'IA ne doit utiliser que les aliments réellement détectés.
         )
 
         resultats_photos = gr.State([])
+        photo_affichee = gr.State(None)
 
         photo_selectionnee = gr.Dropdown(
             label="Choisir une photo",
@@ -1351,17 +1353,97 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
         # =========================
 
         ingredients_button.click(
-            fn=show_ingredients,
+            fn=analyser_photos,
             inputs=[image_input, photos_input],
             outputs=[
                 ingredients_output,
                 ingredients_status,
+                resultats_photos,
+                photo_selectionnee,
+                photo_affichee,
             ],
         )
+
+        photo_selectionnee.input(
+            fn=changer_photo,
+            inputs=[
+                photo_selectionnee,
+                photo_affichee,
+                ingredients_output,
+                resultats_photos,
+            ],
+            outputs=[
+                ingredients_output,
+                resultats_photos,
+                photo_affichee,
+            ],
+        )
+
         continue_button.click(
             fn=reveal_preferences,
             outputs=[preferences_section],
         )
+
+        async def analyser_photos(image_path, photo_paths):
+            chemins = []
+
+            if image_path:
+                chemins.append(image_path)
+
+            if isinstance(photo_paths, list):
+                chemins.extend(photo_paths)
+            elif isinstance(photo_paths, str):
+                chemins.append(photo_paths)
+
+            chemins = list(dict.fromkeys(chemins))
+
+            if not chemins:
+                return [], "Ajoute au moins une photo.", [], gr.update(
+                    choices=[], value=None
+                ), None
+
+            resultats = []
+            messages = []
+
+            for numero, chemin in enumerate(chemins, start=1):
+                nom_photo = f"Photo {numero} : {Path(chemin).name}"
+
+                # Réutilise l'analyse existante pour une seule photo.
+                lignes, message = await show_ingredients(chemin)
+                messages.append(f"**{nom_photo}** : {message}")
+
+                if lignes:
+                    resultats.append({"photo": nom_photo, "lignes": lignes})
+
+            if not resultats:
+                return [], "\n\n".join(messages), [], gr.update(
+                    choices=[], value=None
+                ), None
+
+            premiere_photo = resultats[0]["photo"]
+            choix = [resultat["photo"] for resultat in resultats]
+
+            return (
+                resultats[0]["lignes"],
+                "\n\n".join(messages),
+                resultats,
+                gr.update(choices=choix, value=premiere_photo),
+                premiere_photo,
+            )
+
+        def changer_photo(nouvelle_photo, ancienne_photo, lignes, resultats):
+            # Sauvegarde les corrections de la photo affichée.
+            for resultat in resultats:
+                if resultat["photo"] == ancienne_photo:
+                    resultat["lignes"] = lignes
+                    break
+
+            # Charge le tableau de la photo choisie.
+            for resultat in resultats:
+                if resultat["photo"] == nouvelle_photo:
+                    return resultat["lignes"], resultats, nouvelle_photo
+
+            return [], resultats, None
 
         # Pour l'instant on conserve exactement le callback backend
         # existant. Les contrôles portions/temps seront connectés
