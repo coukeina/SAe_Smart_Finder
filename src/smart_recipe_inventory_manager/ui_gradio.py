@@ -1197,8 +1197,8 @@ L'IA ne doit utiliser que les aliments réellement détectés.
         )
 
         ingredients_output = gr.Dataframe(
-            headers=["Aliment", "Quantité", "Maturité"],
-            datatype=["str", "number", "str"],
+            headers=["Aliment", "Quantité", "Maturité", "Sélectionné"],
+            datatype=["str", "number", "str", "bool"],
             label="Ingrédients détectés",
             type="array",
             interactive=True,
