@@ -1189,6 +1189,13 @@ L'IA ne doit utiliser que les aliments réellement détectés.
     """
         )
 
+        resultats_photos = gr.State([])
+
+        photo_selectionnee = gr.Dropdown(
+            label="Choisir une photo",
+            choices=[],
+        )
+
         ingredients_output = gr.Dataframe(
             headers=["Aliment", "Quantité", "Maturité"],
             datatype=["str", "number", "str"],
