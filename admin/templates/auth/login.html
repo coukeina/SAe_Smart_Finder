@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="auth-page">
+
+    <div class="auth-card">
+
+        <div class="auth-heading">
+            <span class="eyebrow">ESPACE ADMINISTRATION</span>
+            <h1>CONNEXION.</h1>
+            <p>
+                Accédez à votre espace de gestion SmartFinder.
+            </p>
+        </div>
+
+        <form method="POST" class="form">
+
+            <div class="form-group">
+                <label for="email">Adresse email</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    name="email"
+                    placeholder="vous@exemple.fr"
+                    autocomplete="email"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Mot de passe</label>
+
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Votre mot de passe"
+                    autocomplete="current-password"
+                    required
+                >
+            </div>
+
+            <div class="auth-options">
+                <a href="{{ url_for('forgot_password') }}">
+                    Mot de passe oublié ?
+                </a>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-full">
+                Se connecter
+            </button>
+
+        </form>
+
+        <div class="auth-footer">
+            <span>Pas encore de compte ?</span>
+
+            <a href="{{ url_for('register') }}">
+                Créer un compte
+            </a>
+        </div>
+
+    </div>
+
+</section>
+{% endblock %}
