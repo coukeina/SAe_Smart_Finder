@@ -216,6 +216,63 @@ class OllamaRetryTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(request_count, 1)
 
+    async def test_streaming_http_error_body_is_read_before_classification(
+        self,
+    ) -> None:
+        request_count = 0
+
+        def respond(request: httpx.Request) -> httpx.Response:
+            nonlocal request_count
+            request_count += 1
+            return httpx.Response(400, json={"error": "invalid image format"})
+
+        transport = httpx.MockTransport(respond)
+        real_client = httpx.AsyncClient
+
+        def client_factory(**kwargs: Any) -> httpx.AsyncClient:
+            return real_client(transport=transport, **kwargs)
+
+        endpoint = StubEndpoint("test-model", "http://ollama", 1)
+        with (
+            patch(
+                "smart_recipe_inventory_manager.ollama_client.base.httpx.AsyncClient",
+                side_effect=client_factory,
+            ),
+            self.assertRaisesRegex(OllamaResponseError, "HTTP 400"),
+        ):
+            await endpoint._post("/api/chat", {"stream": True})
+
+        self.assertEqual(request_count, 1)
+
+    async def test_streaming_http_context_limit_error_is_classified(self) -> None:
+        request_count = 0
+
+        def respond(request: httpx.Request) -> httpx.Response:
+            nonlocal request_count
+            request_count += 1
+            return httpx.Response(
+                400,
+                json={"error": "input length exceeds the context length"},
+            )
+
+        transport = httpx.MockTransport(respond)
+        real_client = httpx.AsyncClient
+
+        def client_factory(**kwargs: Any) -> httpx.AsyncClient:
+            return real_client(transport=transport, **kwargs)
+
+        endpoint = StubEndpoint("test-model", "http://ollama", 1)
+        with (
+            patch(
+                "smart_recipe_inventory_manager.ollama_client.base.httpx.AsyncClient",
+                side_effect=client_factory,
+            ),
+            self.assertRaises(OllamaContextError),
+        ):
+            await endpoint._post("/api/chat", {"stream": True})
+
+        self.assertEqual(request_count, 1)
+
     def test_vlm_default_matches_required_model(self) -> None:
         self.assertEqual(
             Settings.model_fields["vlm_model"].default,
