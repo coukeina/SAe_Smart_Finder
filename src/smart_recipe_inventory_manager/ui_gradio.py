@@ -234,7 +234,13 @@ async def show_ingredients(
 
     ingredients = list(merged.values())
     ingredient_rows = [
-        [item.get("name"), item.get("quantity"), item.get("maturity")]
+        [
+            item.get("name"),
+            item.get("quantity"),
+            item.get("maturity"),
+            True,
+            None, None, None, None, None,
+        ]
         for item in ingredients
     ]
     message = (
@@ -320,6 +326,11 @@ def _inventory_rows(inventory: list[dict[str, object]]) -> list[list[object]]:
             item.get("maturity"),
             item.get("confidence"),
             not item.get("needs_confirmation", True),
+            str(item["expiration_date"]) if item.get("expiration_date") else None,
+            item.get("date_type"),
+            item.get("storage_location"),
+            item.get("opened"),
+            str(item["opened_at"]) if item.get("opened_at") else None,
         ]
         for item in inventory
     ]
@@ -1199,8 +1210,14 @@ L'IA ne doit utiliser que les aliments réellement détectés.
         )
 
         ingredients_output = gr.Dataframe(
-            headers=["Aliment", "Quantité", "Maturité", "Sélectionné"],
-            datatype=["str", "number", "str", "bool"],
+            headers=[
+                "Aliment", "Quantité", "Maturité", "Sélectionné",
+                "Date limite", "Type date", "Lieu", "Ouvert", "Date ouverture",
+            ],
+            datatype=[
+                "str", "number", "str", "bool",
+                "str", "str", "str", "str", "str",
+            ],
             label="Ingrédients détectés",
             type="array",
             interactive=True,
@@ -1332,6 +1349,11 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                     "Maturité",
                     "Confiance",
                     "Confirmé",
+                    "Date limite",
+                    "Type date",
+                    "Lieu",
+                    "Ouvert",
+                    "Date ouverture",
                 ],
                 label="Inventaire enregistré",
                 type="array",
@@ -1351,33 +1373,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
         # =========================
         # EVENTS
         # =========================
-
-        ingredients_button.click(
-            fn=analyser_photos,
-            inputs=[image_input, photos_input],
-            outputs=[
-                ingredients_output,
-                ingredients_status,
-                resultats_photos,
-                photo_selectionnee,
-                photo_affichee,
-            ],
-        )
-
-        photo_selectionnee.input(
-            fn=changer_photo,
-            inputs=[
-                photo_selectionnee,
-                photo_affichee,
-                ingredients_output,
-                resultats_photos,
-            ],
-            outputs=[
-                ingredients_output,
-                resultats_photos,
-                photo_affichee,
-            ],
-        )
 
         continue_button.click(
             fn=reveal_preferences,
@@ -1444,6 +1439,33 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                     return resultat["lignes"], resultats, nouvelle_photo
 
             return [], resultats, None
+
+        ingredients_button.click(
+            fn=analyser_photos,
+            inputs=[image_input, photos_input],
+            outputs=[
+                ingredients_output,
+                ingredients_status,
+                resultats_photos,
+                photo_selectionnee,
+                photo_affichee,
+            ],
+        )
+
+        photo_selectionnee.input(
+            fn=changer_photo,
+            inputs=[
+                photo_selectionnee,
+                photo_affichee,
+                ingredients_output,
+                resultats_photos,
+            ],
+            outputs=[
+                ingredients_output,
+                resultats_photos,
+                photo_affichee,
+            ],
+        )
 
         # Pour l'instant on conserve exactement le callback backend
         # existant. Les contrôles portions/temps seront connectés

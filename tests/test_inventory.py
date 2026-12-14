@@ -45,6 +45,11 @@ class InventoryServiceTests(unittest.TestCase):
                     "name": "Tomate",
                     "quantity": 2.0,
                     "maturity": "mûre",
+                    "expiration_date": None,
+                    "date_type": None,
+                    "storage_location": None,
+                    "opened": None,
+                    "opened_at": None,
                 }
             ]
         )
@@ -67,6 +72,11 @@ class InventoryServiceTests(unittest.TestCase):
                     "name": "Tomate",
                     "quantity": None,
                     "maturity": None,
+                    "expiration_date": None,
+                    "date_type": None,
+                    "storage_location": None,
+                    "opened": None,
+                    "opened_at": None,
                 }
             ]
         )
@@ -84,6 +94,38 @@ class InventoryServiceTests(unittest.TestCase):
 
         save.assert_not_called()
 
+    def test_save_accepts_valid_expiration_date(self) -> None:
+        with (
+            patch(
+                "smart_recipe_inventory_manager.service.inventory.save_inventory"
+            ) as save,
+            patch(
+                "smart_recipe_inventory_manager.service.inventory.list_inventory",
+                return_value=[],
+            ),
+        ):
+            save_confirmed_inventory([
+                ["Lait", 1, None, True, "2026-12-20", "DLC",
+                 "frigo", False, None]
+            ])
+
+        ingredient = save.call_args.args[0][0]
+        self.assertEqual(ingredient["expiration_date"], "2026-12-20")
+        self.assertEqual(ingredient["date_type"], "DLC")
+
+    def test_save_rejects_invalid_expiration_date(self) -> None:
+        with (
+            patch(
+                "smart_recipe_inventory_manager.service.inventory.save_inventory"
+            ) as save,
+            self.assertRaises(InventoryInputError),
+        ):
+            save_confirmed_inventory([
+                ["Lait", 1, None, True, "2026-02-30", "DLC",
+                 "frigo", False, None]
+            ])
+
+        save.assert_not_called()
 
 class InventoryRepositoryTests(unittest.TestCase):
     def test_save_upserts_ingredients_and_inventory(self) -> None:
@@ -112,7 +154,7 @@ class InventoryRepositoryTests(unittest.TestCase):
         )
         self.assertEqual(
             cursor.execute.call_args_list[1].args[1],
-            (7, 2.0, None, "mûre", None),
+            (7, 2.0, None, "mûre", None, None, None, None, None, None),
         )
 
     def test_list_inventory_returns_records(self) -> None:
@@ -170,7 +212,11 @@ class InventoryUiTests(unittest.TestCase):
         ):
             rows, status = confirm_inventory([["Tomate", 2, "mûre"]])
 
-        self.assertEqual(rows, [["Tomate", 2.0, None, "mûre", None, True]])
+        self.assertEqual(
+            rows,
+            [["Tomate", 2.0, None, "mûre", None, True,
+              None, None, None, None, None]],
+        )        
         self.assertIn("1 ingrédient", status)
 
     def test_demo_builds_with_editable_confirmation_table(self) -> None:

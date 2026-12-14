@@ -67,3 +67,20 @@ CREATE TABLE IF NOT EXISTS recipe_embeddings (
 
 CREATE INDEX IF NOT EXISTS recipe_embeddings_embedding_idx
     ON recipe_embeddings USING hnsw (embedding vector_cosine_ops);
+
+CREATE TABLE IF NOT EXISTS inventory_details (
+    expiration_date DATE,
+    date_type TEXT CHECK (date_type IN ('DLC', 'DDM')),
+    storage_location TEXT CHECK (storage_location IN ('frigo', 'congelateur', 'placard')),
+    opened BOOLEAN,
+    opened_at DATE
+);
+
+ALTER TABLE inventory
+    ADD COLUMN IF NOT EXISTS expiration_date DATE,
+    ADD COLUMN IF NOT EXISTS date_type TEXT
+        CHECK (date_type IN ('DLC', 'DDM')),
+    ADD COLUMN IF NOT EXISTS storage_location TEXT
+        CHECK (storage_location IN ('frigo', 'congelateur', 'placard')),
+    ADD COLUMN IF NOT EXISTS opened BOOLEAN,
+    ADD COLUMN IF NOT EXISTS opened_at DATE;
