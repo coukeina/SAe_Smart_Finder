@@ -51,6 +51,39 @@ class InventoryServiceTests(unittest.TestCase):
             1,
         )
 
+    def test_save_keeps_unit_for_manually_added_ingredient(self) -> None:
+        with (
+            patch(
+                "smart_recipe_inventory_manager.service.inventory.save_inventory"
+            ) as save,
+            patch(
+                "smart_recipe_inventory_manager.service.inventory.list_inventory",
+                return_value=[],
+            ),
+        ):
+            save_confirmed_inventory(
+                [["Tomate", 2, None]],
+                1,
+                manual_metadata={
+                    "Tomate": {
+                        "source": "manuel",
+                        "unit": "kg",
+                    }
+                },
+            )
+
+        save.assert_called_once_with(
+            [
+                {
+                    "name": "Tomate",
+                    "quantity": 2.0,
+                    "maturity": None,
+                    "unit": "kg",
+                }
+            ],
+            1,
+        )
+
     def test_blank_dataframe_cells_are_saved_as_null(self) -> None:
         with (
             patch(
@@ -184,7 +217,53 @@ class InventoryUiTests(unittest.TestCase):
 
         self.assertEqual(rows, [["Tomate", 2.0, None, "mûre", None, True]])
         self.assertIn("1 ingrédient", status)
-        save.assert_called_once_with([["Tomate", 2, "mûre"]], 7)
+        save.assert_called_once_with(
+            [["Tomate", 2, "mûre"]],
+            7,
+            manual_metadata={},
+        )
+
+    def test_confirm_inventory_passes_manual_unit_to_persistence(self) -> None:
+        inventory = [
+            {
+                "name": "Tomate",
+                "quantity": 2.0,
+                "unit": "kg",
+                "maturity": None,
+                "confidence": None,
+                "needs_confirmation": False,
+            }
+        ]
+        manual_metadata = {
+            "tomate": {
+                "name": "Tomate",
+                "source": "manuel",
+                "unit": "kg",
+            }
+        }
+        with (
+            patch(
+                "smart_recipe_inventory_manager.ui_gradio.save_confirmed_inventory",
+                return_value=inventory,
+            ) as save,
+            patch(
+                "smart_recipe_inventory_manager.ui_gradio.get_user",
+                return_value=User(7, "Ada", "Lovelace", "ada@example.com", "user"),
+            ),
+        ):
+            rows, status = confirm_inventory(
+                [["Tomate", 2, None, True]],
+                MagicMock(username="7"),
+                manual_metadata,
+            )
+
+        save.assert_called_once_with(
+            [["Tomate", 2, None, True]],
+            7,
+            manual_metadata={"Tomate": manual_metadata["tomate"]},
+        )
+        self.assertEqual(rows[0][2], "kg")
+        self.assertIn("1 ingrédient", status)
 
     def test_demo_builds_with_editable_confirmation_table(self) -> None:
         demo = build_demo()

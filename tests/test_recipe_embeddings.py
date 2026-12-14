@@ -7,6 +7,7 @@ from smart_recipe_inventory_manager.ollama_client.base import OllamaResponseErro
 from smart_recipe_inventory_manager.ollama_client.embedding import OllamaEmbedding
 from smart_recipe_inventory_manager.storage.recipe_repository import (
     RecipeRepositoryError,
+    list_recipe_ingredient_names,
     upsert_recipe_embeddings,
 )
 
@@ -85,6 +86,22 @@ class RecipeEmbeddingIndexerTests(unittest.IsolatedAsyncioTestCase):
 
 
 class RecipeEmbeddingRepositoryTests(unittest.TestCase):
+    def test_list_recipe_ingredient_names_returns_distinct_names(self) -> None:
+        connection = MagicMock()
+        cursor = MagicMock()
+        connection.__enter__.return_value = connection
+        connection.cursor.return_value.__enter__.return_value = cursor
+        cursor.fetchall.return_value = [("Carotte",), ("Pomme",)]
+
+        with patch(
+            "smart_recipe_inventory_manager.storage.recipe_repository.get_connection",
+            return_value=connection,
+        ):
+            names = list_recipe_ingredient_names()
+
+        self.assertEqual(names, ["Carotte", "Pomme"])
+        self.assertIn("SELECT DISTINCT i.name", cursor.execute.call_args.args[0])
+
     def test_upsert_sends_pgvector_values(self) -> None:
         connection = MagicMock()
         cursor = MagicMock()

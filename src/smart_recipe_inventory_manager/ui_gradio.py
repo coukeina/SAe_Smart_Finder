@@ -25,14 +25,23 @@ from .ollama_client.ollama_wrapper_iut import (
 from .ollama_client.ollama_wrapper_iut import (
     OllamaWrapper,
 )
-from .service.core import RecipeInputError, analyze_photo, recipes_from_ingredients
+from .service.core import (
+    RecipeInputError,
+    _is_detected_ingredient,
+    _normalize_ingredient_name,
+    analyze_photo,
+    recipes_from_ingredients,
+)
 from .service.inventory import (
     InventoryInputError,
     get_inventory,
     save_confirmed_inventory,
 )
 from .storage.inventory_repository import InventoryRepositoryError
-from .storage.recipe_repository import RecipeRepositoryError
+from .storage.recipe_repository import (
+    RecipeRepositoryError,
+    list_recipe_ingredient_names,
+)
 
 
 def save_json(name: str, payload: dict[str, object], stamp: str) -> Path:
@@ -154,6 +163,80 @@ def _rows_to_ingredients(rows: list[list[object]] | None) -> list[dict[str, obje
     return ingredients
 
 
+def _add_manual_ingredient(
+    rows: list[list[object]] | None,
+    name: str | None,
+    quantity: object,
+    unit: str | None,
+    manual_metadata: dict[str, dict[str, object]] | None = None,
+) -> tuple[list[list[object]], dict[str, dict[str, object]], str, bool]:
+    updated_rows = [list(row) for row in rows or [] if isinstance(row, (list, tuple))]
+    updated_metadata = {
+        key: dict(value) for key, value in (manual_metadata or {}).items()
+    }
+
+    if not isinstance(name, str) or not name.strip():
+        return (
+            updated_rows,
+            updated_metadata,
+            "Saisissez ou choisissez un aliment.",
+            False,
+        )
+
+    cleaned_name = name.strip()
+    detected_names = {
+        _normalize_ingredient_name(row[0])
+        for row in updated_rows
+        if row and isinstance(row[0], str) and row[0].strip()
+    }
+    if _is_detected_ingredient(cleaned_name, detected_names):
+        return (
+            updated_rows,
+            updated_metadata,
+            f"« {cleaned_name} » est déjà dans la liste.",
+            False,
+        )
+
+    cleaned_quantity = _clean_number(quantity)
+    if cleaned_quantity is not None and (
+        not isinstance(cleaned_quantity, (int, float)) or cleaned_quantity < 0
+    ):
+        return (
+            updated_rows,
+            updated_metadata,
+            "La quantité doit être positive ou nulle.",
+            False,
+        )
+    cleaned_unit = unit.strip() if isinstance(unit, str) and unit.strip() else None
+
+    updated_rows.append([cleaned_name, cleaned_quantity, None, True])
+    updated_metadata[_normalize_ingredient_name(cleaned_name)] = {
+        "name": cleaned_name,
+        "source": "manuel",
+        "unit": cleaned_unit,
+    }
+    return (
+        updated_rows,
+        updated_metadata,
+        f"« {cleaned_name} » ajouté à la liste.",
+        True,
+    )
+
+
+def _manual_metadata_for_rows(
+    rows: list[list[object]] | None,
+    manual_metadata: dict[str, dict[str, object]] | None,
+) -> dict[str, dict[str, object]]:
+    metadata_by_name = {}
+    for ingredient in _rows_to_ingredients(rows):
+        name = str(ingredient["name"])
+        for normalized_name, metadata in (manual_metadata or {}).items():
+            if _is_detected_ingredient(name, {normalized_name}):
+                metadata_by_name[name] = metadata
+                break
+    return metadata_by_name
+
+
 async def show_ingredients(
     image_path: str | None,
     photo_paths: str | list[str] | None = None,
@@ -265,10 +348,20 @@ async def propose_recipes(
     user_preferences: str | None,
     servings: str | None = None,
     time_choice: str | None = None,
+    manual_metadata: dict[str, dict[str, object]] | None = None,
 ) -> str:
     ingredients = _rows_to_ingredients(ingredient_rows)
     if not ingredients:
         return "Affichez d'abord les ingrédients de la photo pour obtenir des recettes."
+
+    for ingredient in ingredients:
+        metadata = _manual_metadata_for_rows(
+            [[ingredient["name"]]],
+            manual_metadata,
+        ).get(str(ingredient["name"]))
+        unit = metadata.get("unit") if metadata else None
+        if isinstance(unit, str) and unit.strip():
+            ingredient["unit"] = unit.strip()
 
     # Construire la chaîne de préférences complète
     pref_parts = []
@@ -333,10 +426,18 @@ def _inventory_rows(inventory: list[dict[str, object]]) -> list[list[object]]:
 def confirm_inventory(
     ingredient_rows: list[list[object]] | None,
     request: gr.Request,
+    manual_metadata: dict[str, dict[str, object]] | None = None,
 ) -> tuple[list[list[object]], str]:
     try:
         user = _authenticated_user(request)
-        inventory = save_confirmed_inventory(ingredient_rows, user.id)
+        inventory = save_confirmed_inventory(
+            ingredient_rows,
+            user.id,
+            manual_metadata=_manual_metadata_for_rows(
+                ingredient_rows,
+                manual_metadata,
+            ),
+        )
     except InventoryInputError as error:
         return [], str(error)
     except InventoryRepositoryError as error:
@@ -373,6 +474,14 @@ def session_user_label(request: gr.Request) -> str:
     except (AuthError, InventoryInputError) as error:
         return str(error)
     return f"Connecté en tant que **{escape(user.full_name)}**"
+
+
+def load_manual_ingredient_suggestions() -> tuple[dict[str, object], str]:
+    try:
+        names = list_recipe_ingredient_names()
+    except RecipeRepositoryError as error:
+        return gr.update(choices=[]), str(error)
+    return gr.update(choices=names), ""
 
 
 CUSTOM_CSS = """
@@ -1231,6 +1340,7 @@ L'IA ne doit utiliser que les aliments réellement détectés.
 
         resultats_photos = gr.State([])
         photo_affichee = gr.State(None)
+        manual_metadata = gr.State({})
 
         photo_selectionnee = gr.Dropdown(
             label="Choisir une photo",
@@ -1246,6 +1356,25 @@ L'IA ne doit utiliser que les aliments réellement détectés.
             wrap=True,
             elem_classes=["sf-table"],
         )
+
+        with gr.Row():
+            manual_ingredient_input = gr.Dropdown(
+                label="Aliment non détecté",
+                choices=[],
+                allow_custom_value=True,
+                filterable=True,
+            )
+            manual_quantity_input = gr.Number(
+                label="Quantité (optionnelle)",
+                minimum=0,
+            )
+            manual_unit_input = gr.Textbox(
+                label="Unité (optionnelle)",
+                placeholder="g, ml, pièce...",
+            )
+            manual_add_button = gr.Button("Ajouter à ma liste")
+
+        manual_status = gr.Markdown(elem_classes=["sf-status"])
 
         continue_button = gr.Button(
             "Tout est bon, continuer →",
@@ -1407,6 +1536,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                     [],
                     gr.update(choices=[], value=None),
                     None,
+                    {},
                 )
 
             resultats = []
@@ -1420,7 +1550,13 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 messages.append(f"**{nom_photo}** : {message}")
 
                 if lignes:
-                    resultats.append({"photo": nom_photo, "lignes": lignes})
+                    resultats.append(
+                        {
+                            "photo": nom_photo,
+                            "lignes": lignes,
+                            "manual_metadata": {},
+                        }
+                    )
 
             if not resultats:
                 return (
@@ -1429,6 +1565,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                     [],
                     gr.update(choices=[], value=None),
                     None,
+                    {},
                 )
 
             premiere_photo = resultats[0]["photo"]
@@ -1440,21 +1577,66 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 resultats,
                 gr.update(choices=choix, value=premiere_photo),
                 premiere_photo,
+                resultats[0]["manual_metadata"],
             )
 
-        def changer_photo(nouvelle_photo, ancienne_photo, lignes, resultats):
+        def changer_photo(
+            nouvelle_photo,
+            ancienne_photo,
+            lignes,
+            resultats,
+            current_manual_metadata,
+        ):
             # Sauvegarde les corrections de la photo affichée.
-            for resultat in resultats:
+            for resultat in resultats or []:
                 if resultat["photo"] == ancienne_photo:
                     resultat["lignes"] = lignes
+                    resultat["manual_metadata"] = current_manual_metadata
                     break
 
             # Charge le tableau de la photo choisie.
-            for resultat in resultats:
+            for resultat in resultats or []:
                 if resultat["photo"] == nouvelle_photo:
-                    return resultat["lignes"], resultats, nouvelle_photo
+                    return (
+                        resultat["lignes"],
+                        resultats,
+                        nouvelle_photo,
+                        resultat.get("manual_metadata", {}),
+                    )
 
-            return [], resultats, None
+            return [], resultats, None, {}
+
+        def ajouter_aliment_manuel(
+            ingredient_rows,
+            name,
+            quantity,
+            unit,
+            current_manual_metadata,
+            current_photo,
+            resultats,
+        ):
+            updated_rows, updated_metadata, message, added = _add_manual_ingredient(
+                ingredient_rows,
+                name,
+                quantity,
+                unit,
+                current_manual_metadata,
+            )
+            if added:
+                for resultat in resultats or []:
+                    if resultat["photo"] == current_photo:
+                        resultat["lignes"] = updated_rows
+                        resultat["manual_metadata"] = updated_metadata
+                        break
+            return (
+                updated_rows,
+                message,
+                None if added else name,
+                None if added else quantity,
+                "" if added else unit,
+                updated_metadata,
+                resultats,
+            )
 
         # =========================
         # EVENTS
@@ -1469,6 +1651,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 resultats_photos,
                 photo_selectionnee,
                 photo_affichee,
+                manual_metadata,
             ],
         )
 
@@ -1479,11 +1662,35 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 photo_affichee,
                 ingredients_output,
                 resultats_photos,
+                manual_metadata,
             ],
             outputs=[
                 ingredients_output,
                 resultats_photos,
                 photo_affichee,
+                manual_metadata,
+            ],
+        )
+
+        manual_add_button.click(
+            fn=ajouter_aliment_manuel,
+            inputs=[
+                ingredients_output,
+                manual_ingredient_input,
+                manual_quantity_input,
+                manual_unit_input,
+                manual_metadata,
+                photo_affichee,
+                resultats_photos,
+            ],
+            outputs=[
+                ingredients_output,
+                manual_status,
+                manual_ingredient_input,
+                manual_quantity_input,
+                manual_unit_input,
+                manual_metadata,
+                resultats_photos,
             ],
         )
 
@@ -1502,17 +1709,23 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 preferences_input,
                 servings_input,
                 time_input,
+                manual_metadata,
             ],
             outputs=[recipe_output],
         )
 
         confirm_button.click(
             fn=confirm_inventory,
-            inputs=[ingredients_output],
+            inputs=[ingredients_output, manual_metadata],
             outputs=[
                 inventory_output,
                 inventory_status,
             ],
+        )
+
+        demo.load(
+            fn=load_manual_ingredient_suggestions,
+            outputs=[manual_ingredient_input, manual_status],
         )
 
         demo.load(
