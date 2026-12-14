@@ -80,6 +80,20 @@ class OllamaAdaptersExtendedTests(unittest.IsolatedAsyncioTestCase):
         ):
             await llm.generate_json("prompt")
 
+    async def test_llm_generate_disables_thinking_mode(self):
+        llm = OllamaLLM(model="llm", host="http://localhost:11434", timeout=120.0)
+        with patch.object(
+            llm,
+            "_post",
+            new_callable=AsyncMock,
+            return_value={"response": "recipe"},
+        ) as post:
+            result = await llm.generate("prompt")
+
+        self.assertEqual(result, "recipe")
+        self.assertTrue(post.await_args.args[1]["stream"])
+        self.assertFalse(post.await_args.args[1]["think"])
+
     async def test_vlm_invalid_response_structure(self):
         vlm = OllamaVLM(model="vlm", host="http://localhost:11434", timeout=120.0)
         with (
