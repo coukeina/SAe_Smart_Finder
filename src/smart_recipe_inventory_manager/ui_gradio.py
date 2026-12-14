@@ -400,7 +400,13 @@ async def show_ingredients(
 
     ingredients = list(merged.values())
     ingredient_rows = [
-        [item.get("name"), item.get("quantity"), item.get("maturity")]
+        [
+            item.get("name"),
+            item.get("quantity"),
+            item.get("maturity"),
+            True,
+            None, None, None, None, None,
+        ]
         for item in ingredients
     ]
     message = (
@@ -509,6 +515,11 @@ def _inventory_rows(inventory: list[dict[str, object]]) -> list[list[object]]:
             item.get("maturity"),
             item.get("confidence"),
             not item.get("needs_confirmation", True),
+            str(item["expiration_date"]) if item.get("expiration_date") else None,
+            item.get("date_type"),
+            item.get("storage_location"),
+            item.get("opened"),
+            str(item["opened_at"]) if item.get("opened_at") else None,
         ]
         for item in inventory
     ]
@@ -1658,21 +1669,15 @@ def build_demo() -> gr.Blocks:
                 # =========================
                 manual_metadata = gr.State({})
 
-                ingredients_output = gr.Dataframe(
-                    headers=[
-                        "Aliment",
-                        "Quantité",
-                        "Maturité",
-                        "Vues photo/zone",
-                        "Sélectionné",
-                    ],
-                    datatype=["str", "number", "str", "str", "bool"],
-                    label="Ingrédients détectés",
-                    type="array",
-                    interactive=True,
-                    wrap=True,
-                    elem_classes=["sf-table"],
-                )
+        ingredients_output = gr.Dataframe(
+            headers=["Aliment", "Quantité", "Maturité", "Sélectionné"],
+            datatype=["str", "number", "str", "bool"],
+            label="Ingrédients détectés",
+            type="array",
+            interactive=True,
+            wrap=True,
+            elem_classes=["sf-table"],
+        )
 
                 with gr.Row():
                     manual_ingredient_input = gr.Dropdown(
@@ -1800,21 +1805,21 @@ def build_demo() -> gr.Blocks:
 
                     inventory_status = gr.Markdown()
 
-                    inventory_output = gr.Dataframe(
-                        headers=[
-                            "Aliment",
-                            "Quantité",
-                            "Unité",
-                            "Maturité",
-                            "Confiance",
-                            "Confirmé",
-                        ],
-                        label="Inventaire enregistré",
-                        type="array",
-                        interactive=False,
-                        wrap=True,
-                        elem_classes=["sf-table"],
-                    )
+            inventory_output = gr.Dataframe(
+                headers=[
+                    "Aliment",
+                    "Quantité",
+                    "Unité",
+                    "Maturité",
+                    "Confiance",
+                    "Confirmé",
+                ],
+                label="Inventaire enregistré",
+                type="array",
+                interactive=False,
+                wrap=True,
+                elem_classes=["sf-table"],
+            )
 
         gr.HTML(
             """
@@ -1824,7 +1829,43 @@ def build_demo() -> gr.Blocks:
             """
         )
 
-        async def analyser_photos(image_path, photo_paths, detailed_analysis=True):
+        # =========================
+        # EVENTS
+        # =========================
+
+        ingredients_button.click(
+            fn=analyser_photos,
+            inputs=[image_input, photos_input],
+            outputs=[
+                ingredients_output,
+                ingredients_status,
+                resultats_photos,
+                photo_selectionnee,
+                photo_affichee,
+            ],
+        )
+
+        photo_selectionnee.input(
+            fn=changer_photo,
+            inputs=[
+                photo_selectionnee,
+                photo_affichee,
+                ingredients_output,
+                resultats_photos,
+            ],
+            outputs=[
+                ingredients_output,
+                resultats_photos,
+                photo_affichee,
+            ],
+        )
+
+        continue_button.click(
+            fn=reveal_preferences,
+            outputs=[preferences_section],
+        )
+
+        async def analyser_photos(image_path, photo_paths):
             chemins = []
 
             if image_path:
@@ -1938,6 +1979,33 @@ def build_demo() -> gr.Blocks:
                 manual_quantity_input,
                 manual_unit_input,
                 manual_metadata,
+            ],
+        )
+
+        ingredients_button.click(
+            fn=analyser_photos,
+            inputs=[image_input, photos_input],
+            outputs=[
+                ingredients_output,
+                ingredients_status,
+                resultats_photos,
+                photo_selectionnee,
+                photo_affichee,
+            ],
+        )
+
+        photo_selectionnee.input(
+            fn=changer_photo,
+            inputs=[
+                photo_selectionnee,
+                photo_affichee,
+                ingredients_output,
+                resultats_photos,
+            ],
+            outputs=[
+                ingredients_output,
+                resultats_photos,
+                photo_affichee,
             ],
         )
 

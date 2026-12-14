@@ -26,19 +26,25 @@ def save_inventory(ingredients: Sequence[dict[str, Any]], user_id: int) -> int:
 		RETURNING id
 	"""
     upsert_inventory_query = """
-		INSERT INTO inventory (
-			ingredient_id, user_id, quantity, unit, maturity, confidence,
-			needs_confirmation
-		)
-		VALUES (%s, %s, %s, %s, %s, %s, FALSE)
-		ON CONFLICT (user_id, ingredient_id) DO UPDATE SET
-			quantity = EXCLUDED.quantity,
-			unit = EXCLUDED.unit,
-			maturity = EXCLUDED.maturity,
-			confidence = EXCLUDED.confidence,
-			needs_confirmation = FALSE,
-			created_at = NOW()
-	"""
+        INSERT INTO inventory (
+            ingredient_id, user_id, quantity, unit, maturity, confidence,
+            expiration_date, date_type, storage_location, opened, opened_at,
+            needs_confirmation
+        )
+        VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, FALSE)
+        ON CONFLICT (user_id, ingredient_id) DO UPDATE SET
+            quantity = EXCLUDED.quantity,
+            unit = EXCLUDED.unit,
+            maturity = EXCLUDED.maturity,
+            confidence = EXCLUDED.confidence,
+            expiration_date = EXCLUDED.expiration_date,
+            date_type = EXCLUDED.date_type,
+            storage_location = EXCLUDED.storage_location,
+            opened = EXCLUDED.opened,
+            opened_at = EXCLUDED.opened_at,
+            needs_confirmation = FALSE,
+            created_at = NOW()
+    """
 
     try:
         with get_connection() as connection, connection.cursor() as cursor:
@@ -58,6 +64,11 @@ def save_inventory(ingredients: Sequence[dict[str, Any]], user_id: int) -> int:
                         ingredient.get("unit"),
                         ingredient.get("maturity"),
                         ingredient.get("confidence"),
+                        ingredient.get("expiration_date"),
+                        ingredient.get("date_type"),
+                        ingredient.get("storage_location"),
+                        ingredient.get("opened"),
+                        ingredient.get("opened_at"),
                     ),
                 )
     except psycopg.Error as exc:
@@ -77,6 +88,11 @@ def list_inventory(user_id: int) -> list[dict[str, Any]]:
 			inv.unit,
 			inv.maturity,
 			inv.confidence,
+            inv.expiration_date,
+            inv.date_type,
+            inv.storage_location,
+            inv.opened,
+            inv.opened_at,
 			inv.needs_confirmation,
 			inv.created_at
 		FROM inventory AS inv
