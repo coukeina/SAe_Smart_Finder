@@ -137,7 +137,7 @@ class ManualIngredientUiTests(unittest.TestCase):
 
     def test_add_manual_ingredient_rejects_case_duplicate(self):
         rows, metadata, message, added = _add_manual_ingredient(
-            [["Tomate", 1, None, True]],
+            [["Tomate", 1, None, "1 vue(s)"]],
             "TOMATE",
             None,
             None,
@@ -150,7 +150,7 @@ class ManualIngredientUiTests(unittest.TestCase):
 
     def test_add_manual_ingredient_rejects_accent_duplicate(self):
         rows, _, _, added = _add_manual_ingredient(
-            [["café", None, None, True]],
+            [["café", None, None, "1 vue(s)"]],
             "cafe",
             None,
             None,
@@ -161,7 +161,7 @@ class ManualIngredientUiTests(unittest.TestCase):
 
     def test_add_manual_ingredient_rejects_plural_duplicate(self):
         rows, _, _, added = _add_manual_ingredient(
-            [["Tomates", None, None, True]],
+            [["Tomates", None, None, "1 vue(s)"]],
             "tomate",
             None,
             None,
@@ -178,7 +178,7 @@ class ManualIngredientUiTests(unittest.TestCase):
             "kg",
         )
 
-        self.assertEqual(rows, [["Épinard", 2, None, "Manuel", True]])
+        self.assertEqual(rows, [["Épinard", 2, None, "Manuel"]])
         self.assertEqual(
             metadata["epinard"],
             {"name": "Épinard", "source": "manuel", "unit": "kg"},

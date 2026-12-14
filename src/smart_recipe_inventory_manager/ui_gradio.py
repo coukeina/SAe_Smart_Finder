@@ -291,7 +291,7 @@ def _add_manual_ingredient(
         )
     cleaned_unit = unit.strip() if isinstance(unit, str) and unit.strip() else None
 
-    updated_rows.append([cleaned_name, cleaned_quantity, None, "Manuel", True])
+    updated_rows.append([cleaned_name, cleaned_quantity, None, "Manuel"])
     updated_metadata[_normalize_ingredient_name(cleaned_name)] = {
         "name": cleaned_name,
         "source": "manuel",
@@ -507,13 +507,6 @@ def _inventory_rows(inventory: list[dict[str, object]]) -> list[list[object]]:
             item.get("quantity"),
             item.get("unit"),
             item.get("maturity"),
-            item.get("confidence"),
-            not item.get("needs_confirmation", True),
-            str(item["expiration_date"]) if item.get("expiration_date") else None,
-            item.get("date_type"),
-            item.get("storage_location"),
-            item.get("opened"),
-            str(item["opened_at"]) if item.get("opened_at") else None,
         ]
         for item in inventory
     ]
@@ -526,14 +519,8 @@ def confirm_inventory(
 ) -> tuple[list[list[object]], str]:
     try:
         user = _authenticated_user(request)
-        inventory_rows = [
-            row[:3] + row[4:]
-            if isinstance(row, (list, tuple)) and len(row) >= 5
-            else row
-            for row in ingredient_rows or []
-        ]
         inventory = save_confirmed_inventory(
-            inventory_rows,
+            ingredient_rows,
             user.id,
             manual_metadata=_manual_metadata_for_rows(
                 ingredient_rows,
@@ -1698,25 +1685,8 @@ def build_demo() -> gr.Blocks:
                         "Quantité",
                         "Maturité",
                         "Vues photo/zone",
-                        "Sélectionné",
-                        "Date limite (AAAA-MM-JJ)",
-                        "Type date (DLC/DDM)",
-                        "Lieu (frigo/congelateur/placard)",
-                        "Ouvert (true/false)",
-                        "Date ouverture (AAAA-MM-JJ)",
                     ],
-                    datatype=[
-                        "str",
-                        "number",
-                        "str",
-                        "str",
-                        "bool",
-                        "str",
-                        "str",
-                        "str",
-                        "str",
-                        "str",
-                    ],
+                    datatype=["str", "number", "str", "str"],
                     label="Ingrédients détectés",
                     type="array",
                     interactive=True,
@@ -1859,13 +1829,6 @@ def build_demo() -> gr.Blocks:
                             "Quantité",
                             "Unité",
                             "Maturité",
-                            "Confiance",
-                            "Confirmé",
-                            "Date limite",
-                            "Type date",
-                            "Lieu",
-                            "Ouvert",
-                            "Date ouverture",
                         ],
                         label="Inventaire enregistré",
                         type="array",
@@ -1915,12 +1878,6 @@ def build_demo() -> gr.Blocks:
                     item.get("quantity"),
                     item.get("maturity"),
                     f"{item['view_count']} vue(s)",
-                    True,
-                    None,
-                    None,
-                    None,
-                    None,
-                    None,
                 ]
                 for item in ingredients
             ]
@@ -1962,8 +1919,6 @@ def build_demo() -> gr.Blocks:
                 unit,
                 current_manual_metadata,
             )
-            if added:
-                updated_rows[-1].extend([None] * 5)
             return (
                 updated_rows,
                 message,
