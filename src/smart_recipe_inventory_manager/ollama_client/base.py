@@ -199,6 +199,8 @@ class BaseModelEndpoint(ABC):
         parts: list[str] = []
         final: dict[str, Any] = {}
         async with client.stream("POST", path, json=dict(payload)) as response:
+            if not response.is_success:
+                await response.aread()
             response.raise_for_status()
             async for line in response.aiter_lines():
                 if not line:
