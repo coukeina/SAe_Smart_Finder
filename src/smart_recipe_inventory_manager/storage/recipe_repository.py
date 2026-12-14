@@ -36,6 +36,27 @@ def _search_names(ingredients: Iterable[dict[str, Any]]) -> list[str]:
     return sorted(names)
 
 
+def list_recipe_ingredient_names() -> list[str]:
+    query = """
+        SELECT DISTINCT i.name
+        FROM ingredients AS i
+        JOIN recipe_ingredients AS ri ON ri.ingredient_id = i.id
+        ORDER BY i.name
+    """
+    try:
+        with (
+            get_connection() as connection,
+            connection.cursor() as cursor,
+        ):
+            cursor.execute(query)
+            return [row[0] for row in cursor.fetchall()]
+    except psycopg.Error as exc:
+        log_database_error("le chargement des suggestions d'ingrédients", exc)
+        raise RecipeRepositoryError(
+            "Impossible de charger les suggestions d'ingrédients."
+        ) from exc
+
+
 def recipe_embedding_text(recipe: dict[str, Any]) -> str:
     parts = [
         str(recipe.get("title") or "").strip(),
