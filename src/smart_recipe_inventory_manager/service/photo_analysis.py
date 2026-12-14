@@ -1,15 +1,14 @@
 import asyncio
+import logging
 import math
 import tempfile
 import time
-import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageOps
-from fastapi import logger
 
 from ..ollama_client.base import OllamaError
 from ..ollama_client.vlm import OllamaVLM

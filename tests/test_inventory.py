@@ -46,11 +46,6 @@ class InventoryServiceTests(unittest.TestCase):
                     "name": "Tomate",
                     "quantity": 2.0,
                     "maturity": "mûre",
-                    "expiration_date": None,
-                    "date_type": None,
-                    "storage_location": None,
-                    "opened": None,
-                    "opened_at": None,
                 }
             ],
             1,
@@ -83,11 +78,6 @@ class InventoryServiceTests(unittest.TestCase):
                     "name": "Tomate",
                     "quantity": 2.0,
                     "maturity": None,
-                    "expiration_date": None,
-                    "date_type": None,
-                    "storage_location": None,
-                    "opened": None,
-                    "opened_at": None,
                     "unit": "kg",
                 }
             ],
@@ -112,11 +102,6 @@ class InventoryServiceTests(unittest.TestCase):
                     "name": "Tomate",
                     "quantity": None,
                     "maturity": None,
-                    "expiration_date": None,
-                    "date_type": None,
-                    "storage_location": None,
-                    "opened": None,
-                    "opened_at": None,
                 }
             ],
             1,
@@ -135,7 +120,7 @@ class InventoryServiceTests(unittest.TestCase):
 
         save.assert_not_called()
 
-    def test_save_accepts_valid_expiration_date(self) -> None:
+    def test_save_ignores_legacy_conservation_fields(self) -> None:
         with (
             patch(
                 "smart_recipe_inventory_manager.service.inventory.save_inventory"
@@ -146,25 +131,14 @@ class InventoryServiceTests(unittest.TestCase):
             ),
         ):
             save_confirmed_inventory(
-                [["Lait", 1, None, True, "2026-12-20", "DLC", "frigo", False, None]], 1
+                [["Lait", 1, None, True, "2026-12-20", "DLC", "frigo", False, None]],
+                1,
             )
 
-        ingredient = save.call_args.args[0][0]
-        self.assertEqual(ingredient["expiration_date"], "2026-12-20")
-        self.assertEqual(ingredient["date_type"], "DLC")
-
-    def test_save_rejects_invalid_expiration_date(self) -> None:
-        with (
-            patch(
-                "smart_recipe_inventory_manager.service.inventory.save_inventory"
-            ) as save,
-            self.assertRaises(InventoryInputError),
-        ):
-            save_confirmed_inventory(
-                [["Lait", 1, None, True, "2026-02-30", "DLC", "frigo", False, None]], 1
-            )
-
-        save.assert_not_called()
+        save.assert_called_once_with(
+            [{"name": "Lait", "quantity": 1.0, "maturity": None}],
+            1,
+        )
 
 
 class InventoryRepositoryTests(unittest.TestCase):
@@ -195,7 +169,7 @@ class InventoryRepositoryTests(unittest.TestCase):
         )
         self.assertEqual(
             cursor.execute.call_args_list[1].args[1],
-            (7, 1, 2.0, None, "mûre", None, None, None, None, None, None),
+            (7, 1, 2.0, None, "mûre"),
         )
 
     def test_list_inventory_returns_records(self) -> None:
@@ -205,8 +179,6 @@ class InventoryRepositoryTests(unittest.TestCase):
                 "quantity": 2.0,
                 "unit": None,
                 "maturity": "mûre",
-                "confidence": None,
-                "needs_confirmation": False,
             }
         ]
         connection = MagicMock()
@@ -263,7 +235,7 @@ class InventoryUiTests(unittest.TestCase):
 
         self.assertEqual(
             rows,
-            [["Tomate", 2.0, None, "mûre", None, True, None, None, None, None, None]],
+            [["Tomate", 2.0, None, "mûre"]],
         )
         self.assertIn("1 ingrédient", status)
         save.assert_called_once_with(
@@ -279,8 +251,6 @@ class InventoryUiTests(unittest.TestCase):
                 "quantity": 2.0,
                 "unit": "kg",
                 "maturity": None,
-                "confidence": None,
-                "needs_confirmation": False,
             }
         ]
         manual_metadata = {
