@@ -1,4 +1,5 @@
 import math
+from collections.abc import Mapping
 from typing import Any
 
 from pydantic import ValidationError
@@ -21,6 +22,7 @@ def _is_blank(value: Any) -> bool:
 
 def _parse_ingredient_rows(
     rows: list[list[Any]] | None,
+    manual_metadata: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     if rows is None:
         raise InventoryInputError("Aucun ingrédient à confirmer.")
@@ -57,7 +59,12 @@ def _parse_ingredient_rows(
                 f"L'ingrédient « {ingredient.name} » apparaît plusieurs fois."
             )
         seen_names.add(normalized_name)
-        ingredients.append(ingredient.model_dump(mode="json"))
+        ingredient_data = ingredient.model_dump(mode="json")
+        metadata = (manual_metadata or {}).get(ingredient.name, {})
+        unit = metadata.get("unit")
+        if isinstance(unit, str) and unit.strip():
+            ingredient_data["unit"] = unit.strip()
+        ingredients.append(ingredient_data)
 
     if not ingredients:
         raise InventoryInputError(
@@ -66,8 +73,11 @@ def _parse_ingredient_rows(
     return ingredients
 
 
-def save_confirmed_inventory(rows: list[list[Any]] | None) -> list[dict[str, Any]]:
-    ingredients = _parse_ingredient_rows(rows)
+def save_confirmed_inventory(
+    rows: list[list[Any]] | None,
+    manual_metadata: Mapping[str, Mapping[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    ingredients = _parse_ingredient_rows(rows, manual_metadata)
     save_inventory(ingredients)
     return list_inventory()
 
