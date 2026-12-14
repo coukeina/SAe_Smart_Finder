@@ -2,12 +2,14 @@ import asyncio
 import math
 import tempfile
 import time
+import logging
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from PIL import Image, ImageOps
+from fastapi import logger
 
 from ..ollama_client.base import OllamaError
 from ..ollama_client.vlm import OllamaVLM
@@ -16,6 +18,8 @@ from .core import (
     _normalize_ingredient_name,
     detect_ingredients,
 )
+
+logger = logging.getLogger(__name__)
 
 MAX_CONCURRENT_VLM_CALLS = 3
 
@@ -175,6 +179,7 @@ async def analyze_photos_detailed(
                 try:
                     detection = await detect_ingredients(view.image_path, vlm=adapter)
                 except (OSError, OllamaError):
+                    logger.exception("Échec de l'analyse de %s", view.label)
                     return (
                         view,
                         [],
