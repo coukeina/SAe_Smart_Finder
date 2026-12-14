@@ -19,7 +19,8 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
                     │ appelle uniquement
 ┌───────────────────▼─────────────────────────────┐
 │              COUCHE SERVICE                      │
-│   service/core.py        service/inventory.py   │
+│   service/core.py        service/photo_analysis │
+│   service/inventory.py                            │
 │   Orchestration métier,  Validation et           │
 │   validation IA,         gestion de l'inventaire │
 │   anti-hallucination                             │
@@ -54,7 +55,13 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
 1. Utilisateur upload une photo
         │
         ▼
-2. OllamaVLM.detect_ingredients()
+2. Analyse détaillée activée (optionnelle)
+   - Garde la photo originale et crée quatre zones 2×2 avec chevauchement
+   - Limite à trois appels VLM simultanés avec un sémaphore asyncio
+   - Une erreur de zone produit un avertissement sans annuler les autres
+        │
+        ▼
+3. OllamaVLM.detect_ingredients()
    - Encode la photo en base64
    - POST /api/chat → qwen3-vl:8b-instruct
    - Prompt contraint : liste uniquement les aliments visibles
@@ -62,20 +69,26 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
    - Retry 1 fois si JSON malformé
         │
         ▼
-3. OllamaEmbedding.embed()
+4. Fusion des résultats
+   - Normalise accents, casse et pluriels
+   - Garde une seule entrée par aliment et la quantité maximale observée
+   - Affiche le nombre de vues où l'aliment a été détecté
+        │
+        ▼
+5. OllamaEmbedding.embed()
    - Concatène les noms des ingrédients détectés
    - POST /api/embed → embeddinggemma:latest
    - Retourne un vecteur de 768 dimensions
         │
         ▼
-4. search_recipes() — PostgreSQL + pgvector
+6. search_recipes() — PostgreSQL + pgvector
    - Recherche les 100 recettes les plus proches (distance cosine)
    - Filtre celles qui ont au moins 1 ingrédient en commun
    - Classe par : taux de couverture DESC, similarité cosine DESC
    - Retourne les 5 meilleures candidates
         │
         ▼
-5. OllamaLLM.generate_json()
+7. OllamaLLM.generate_json()
    - POST /api/generate → gemma4:26b
    - Prompt : ingrédients disponibles + recettes candidates + préférences
    - Réponse JSON validée par Pydantic (GeneratedRecipes)
@@ -84,7 +97,7 @@ Toute l'IA tourne **en local** via Ollama — aucune API cloud, aucune donnée e
    - Retry 1 fois si JSON malformé
         │
         ▼
-6. Gradio affiche les recettes + métriques
+8. Gradio affiche les recettes + métriques
    (latence VLM, latence LLM, tokens/s, score cosine)
 ```
 
@@ -171,6 +184,10 @@ SAe_Smart_Finder/
 ├── src/smart_recipe_inventory_manager/
 │   ├── config.py                    # Settings Pydantic (env vars)
 │   ├── ui_gradio.py                 # Interface Gradio + callbacks
+│   ├── service/
+│   │   ├── core.py                  # Orchestration métier et génération
+│   │   ├── photo_analysis.py        # Découpage, parallélisme et fusion photo
+│   │   └── inventory.py             # Gestion de l'inventaire
 │   ├── ollama_client/
 │   │   ├── base.py                  # Transport HTTP async, retry, métriques
 │   │   ├── vlm.py                   # Adaptateur modèle vision (VLM)

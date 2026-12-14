@@ -36,11 +36,12 @@ défiler la page pour passer de la photo aux recettes, puis à l'inventaire.
 
 *Accueil de l'application.*
 
-## 4. Ajouter une photo
+## 4. Ajouter une ou plusieurs photos
 
 Dans la section photo, déposez une image de votre réfrigérateur, placard ou
-directement de vos aliments. Une photo nette, bien éclairée et cadrée sur les
-aliments facilite leur reconnaissance.
+directement de vos aliments. Vous pouvez aussi importer plusieurs photos.
+Une image nette, bien éclairée et cadrée sur les aliments facilite leur
+reconnaissance.
 
 ![Exemple de photo de fruits](img/02_photo.png)
 
@@ -48,10 +49,18 @@ aliments facilite leur reconnaissance.
 
 ## 5. Analyser et vérifier les ingrédients
 
-Cliquez sur « Analyser ma photo ». SmartFinder affiche les ingrédients détectés
-dans un tableau. Vérifiez les noms et les quantités ; vous pouvez corriger les
-cellules avant de continuer. La maturité peut apparaître à `null` si elle n'a
-pas pu être déterminée.
+L'option « Analyse détaillée » est activée par défaut. SmartFinder analyse
+chaque photo entière ainsi que quatre zones qui se chevauchent ; décochez-la
+pour conserver une analyse de chaque photo entière uniquement. Les analyses de
+zones sont parallèles, avec au plus trois appels VLM simultanés. Si une zone
+échoue, les autres résultats restent disponibles et un avertissement s'affiche.
+
+Cliquez sur « Analyser ma photo ». SmartFinder fusionne les détections en une
+seule ligne par aliment. La quantité affichée est la quantité maximale observée,
+pas la somme des zones ; « Vues photo/zone » indique le nombre de vues où
+l'aliment a été reconnu. Vérifiez les noms et les quantités ; vous pouvez
+corriger les cellules avant de continuer. La maturité peut apparaître à `null`
+si elle n'a pas pu être déterminée.
 
 ![Analyse de la photo et latence VLM](img/03_analyse.png)
 
