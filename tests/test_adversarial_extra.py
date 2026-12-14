@@ -26,15 +26,18 @@ class AdversarialAndConfigTests(unittest.TestCase):
                 self.subTest(bad_input=bad_input),
                 self.assertRaises(InventoryInputError),
             ):
-                save_confirmed_inventory(bad_input)
+                save_confirmed_inventory(bad_input, 1)
 
     def test_adversarial_negative_quantity_rejection(self):
         with self.assertRaises(InventoryInputError):
-            save_confirmed_inventory([["Pomme", -10.5, "kg"]])
+            save_confirmed_inventory([["Pomme", -10.5, "kg"]], 1)
 
     def test_adversarial_duplicate_ingredients_rejection(self):
         with self.assertRaises(InventoryInputError):
-            save_confirmed_inventory([["Lait", 1.0, "l"], [" lait ", 2.0, "l"]])
+            save_confirmed_inventory(
+                [["Lait", 1.0, "l"], [" lait ", 2.0, "l"]],
+                1,
+            )
 
     def test_repository_connection_error_handling(self):
         with (

@@ -15,7 +15,19 @@ docker compose up --build -d
 Ouvrez ensuite [http://localhost:7860](http://localhost:7860) dans votre
 navigateur. Si la page ne s'ouvre pas, consultez la FAQ à la fin de ce guide.
 
-## 2. Découvrir l'accueil
+## 2. Créer un compte et se connecter
+
+À la première visite, choisissez l'onglet **Inscription** et renseignez votre
+prénom, votre nom, votre adresse email et un mot de passe d'au moins
+8 caractères. Les visites suivantes, utilisez l'onglet **Connexion**.
+Chaque compte dispose de son propre inventaire. Le nom du compte connecté
+apparaît dans l'en-tête ; cliquez sur **Déconnexion** pour fermer la session.
+
+Pour réinitialiser un mot de passe oublié, ouvrez le lien correspondant depuis
+la page de connexion. Le lien temporaire affiché sur la page de confirmation
+expire au bout de 30 minutes.
+
+## 3. Découvrir l'accueil
 
 La page d'accueil présente SmartFinder et les étapes du parcours. Faites
 défiler la page pour passer de la photo aux recettes, puis à l'inventaire.
@@ -24,7 +36,7 @@ défiler la page pour passer de la photo aux recettes, puis à l'inventaire.
 
 *Accueil de l'application.*
 
-## 3. Ajouter une photo
+## 4. Ajouter une photo
 
 Dans la section photo, déposez une image de votre réfrigérateur, placard ou
 directement de vos aliments. Une photo nette, bien éclairée et cadrée sur les
@@ -34,7 +46,7 @@ aliments facilite leur reconnaissance.
 
 *Exemple d'image à analyser.*
 
-## 4. Analyser et vérifier les ingrédients
+## 5. Analyser et vérifier les ingrédients
 
 Cliquez sur « Analyser ma photo ». SmartFinder affiche les ingrédients détectés
 dans un tableau. Vérifiez les noms et les quantités ; vous pouvez corriger les
@@ -52,7 +64,7 @@ pas pu être déterminée.
 Quand la liste vous convient, cliquez sur « Tout est bon, continuer → » pour
 afficher les préférences.
 
-## 5. Choisir ses préférences
+## 6. Choisir ses préférences
 
 Indiquez le nombre de personnes et le temps disponible, puis ajoutez une envie
 particulière si vous le souhaitez (par exemple « végétarien » ou « épicé »).
@@ -62,7 +74,7 @@ Cliquez sur « ✦ Trouver mes recettes » pour lancer la génération.
 
 *Choix du nombre de personnes, du temps et d'une envie particulière.*
 
-## 6. Lire les recettes
+## 7. Lire les recettes
 
 La section « 03 — Voilà ce qu'on peut cuisiner ✦ » affiche deux recettes. Pour
 chacune, lisez le titre, le temps de préparation, la liste des ingrédients et
@@ -77,7 +89,7 @@ Le bloc « Métriques » présente des informations techniques sur le temps de
 génération, le nombre de tokens, le débit et le score de proximité ; vous
 pouvez l'ignorer pour cuisiner.
 
-## 7. Gérer son inventaire
+## 8. Gérer son inventaire
 
 Dans « Ouvrir mon inventaire », cliquez sur « ＋ Ajouter les ingrédients détectés »
 pour enregistrer les ingrédients actuellement affichés. L'application confirme
@@ -94,7 +106,7 @@ que l'ingrédient a été validé et enregistré. L'inventaire est conservé d'u
 visite à l'autre ; si un aliment est déjà présent, sa quantité et ses autres
 informations sont mises à jour plutôt que de créer un doublon.
 
-## 8. Questions fréquentes
+## 9. Questions fréquentes
 
 | Message ou situation | Que faire ? |
 |---|---|
@@ -107,7 +119,7 @@ informations sont mises à jour plutôt que de créer un doublon.
 | Le port 7860 est déjà utilisé | Fermez l'autre processus Gradio ou l'application Docker qui utilise ce port, ou changez `GRADIO_PORT`, puis relancez l'application. |
 | Un titre de recette est étrange ou répétitif | Relancez « ✦ Trouver mes recettes » pour obtenir une nouvelle proposition. |
 
-## 9. Petit glossaire
+## 10. Petit glossaire
 
 - **Ingrédient détecté** : aliment que SmartFinder a reconnu sur la photo.
 - **Maturité** : indication du degré de maturité d'un aliment, si l'information

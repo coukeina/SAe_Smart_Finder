@@ -1,0 +1,16 @@
+<form method="post" action="/auth/login">
+    <div class="field">
+        <label for="login-email">Adresse email</label>
+        <input id="login-email" type="email" name="email" value="{{ email }}"
+               autocomplete="email" required>
+    </div>
+    <div class="field">
+        <label for="login-password">Mot de passe</label>
+        <input id="login-password" type="password" name="password"
+               autocomplete="current-password" required>
+    </div>
+    <button class="primary" type="submit">Se connecter</button>
+</form>
+<div class="actions">
+    <a href="/auth/forgot-password">Mot de passe oublié ?</a>
+</div>

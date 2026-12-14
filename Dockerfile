@@ -22,4 +22,4 @@ ENV PYTHONPATH=/app/src
 
 EXPOSE 7860
 
-CMD ["python", "-m", "smart_recipe_inventory_manager.ui_gradio"]
+CMD ["python", "-m", "smart_recipe_inventory_manager.web_app"]

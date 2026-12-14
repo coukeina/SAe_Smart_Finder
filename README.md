@@ -14,11 +14,13 @@ Application web destinée à réduire le gaspillage alimentaire en analysant le 
 - Support du serveur Ollama de l'IUT
 - Stockage PostgreSQL avec extension `pgvector`
 - Interface web avec Gradio
+- Comptes utilisateurs et inventaires privés
 - Persistance des données, de la base et du vector store via Docker
 
 ## Stack technique
 
 - Python 3.12
+- FastAPI
 - Gradio
 - Ollama
 - PostgreSQL 16 avec `pgvector`
@@ -59,7 +61,9 @@ cp .env.example .env
 
 Le fichier `.env.example` utilise `DB_HOST=localhost` et `DB_PORT=15432`
 pour lancer l'application depuis l'hôte. Dans Docker Compose, le conteneur
-`app` utilise automatiquement `DB_HOST=pg` et `DB_PORT=5432`.
+`app` utilise automatiquement `DB_HOST=pg` et `DB_PORT=5432`. Avant de démarrer,
+remplacez `SECRET_KEY` par une clé aléatoire (par exemple générée avec
+`python -c "import secrets; print(secrets.token_urlsafe(32))"`).
 
 3. Choisir le mode de lancement :
 
@@ -72,16 +76,30 @@ pour lancer l'application depuis l'hôte. Dans Docker Compose, le conteneur
      L'interface est disponible à `http://localhost:7860`.
 
    - **Application hors Docker** — démarrer PostgreSQL, installer le projet
-     et lancer Gradio sur l'hôte :
+     et lancer le serveur web sur l'hôte :
 
      ```bash
      docker compose up -d pg
      python -m pip install -e .
-     python -m smart_recipe_inventory_manager.ui_gradio
+     python -m smart_recipe_inventory_manager.web_app
      ```
 
 Le serveur Ollama de l'IUT est configuré par défaut à
 `http://10.22.28.190:11434`.
+
+## Authentification et inventaires privés
+
+Au premier accès, créez un compte depuis l'onglet **Inscription**, puis
+connectez-vous. Chaque inventaire est associé au compte connecté et n'est
+visible que par celui-ci. Le bouton **Déconnexion** ferme la session.
+Les mots de passe sont stockés sous forme de hash scrypt ; la clé de signature
+des cookies de session doit rester privée dans `.env` et ne doit pas être
+commise. La migration PostgreSQL des comptes et de la colonne `user_id` est
+appliquée automatiquement au démarrage de l'application.
+
+La page « Mot de passe oublié » permet de générer un lien de réinitialisation
+temporaire, valable 30 minutes. Comme aucun service d'envoi d'email n'est
+configuré, l'application affiche le lien dans la page de confirmation.
 
 4. Importer et indexer les recettes si nécessaire :
 

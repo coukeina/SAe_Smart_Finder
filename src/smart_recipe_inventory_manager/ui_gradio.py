@@ -3,10 +3,12 @@ import json
 import math
 from collections.abc import Sequence
 from datetime import UTC, datetime
+from html import escape
 from pathlib import Path
 
 import gradio as gr
 
+from .auth import AuthError, User, get_user
 from .config import settings
 from .ollama_client.base import (
     OllamaConnectionError,
@@ -423,11 +425,14 @@ def _inventory_rows(inventory: list[dict[str, object]]) -> list[list[object]]:
 
 def confirm_inventory(
     ingredient_rows: list[list[object]] | None,
+    request: gr.Request,
     manual_metadata: dict[str, dict[str, object]] | None = None,
 ) -> tuple[list[list[object]], str]:
     try:
+        user = _authenticated_user(request)
         inventory = save_confirmed_inventory(
             ingredient_rows,
+            user.id,
             manual_metadata=_manual_metadata_for_rows(
                 ingredient_rows,
                 manual_metadata,
@@ -437,17 +442,38 @@ def confirm_inventory(
         return [], str(error)
     except InventoryRepositoryError as error:
         return [], str(error)
+    except AuthError as error:
+        return [], str(error)
 
     rows = _inventory_rows(inventory)
     return rows, f"Inventaire confirmé : {len(rows)} ingrédient(s) enregistré(s)."
 
 
-def refresh_inventory() -> tuple[list[list[object]], str]:
+def _authenticated_user(request: gr.Request) -> User:
+    user_id = request.username
+    user = get_user(user_id) if user_id else None
+    if user is None:
+        raise InventoryInputError("Connectez-vous pour accéder à votre inventaire.")
+    return user
+
+
+def refresh_inventory(request: gr.Request) -> tuple[list[list[object]], str]:
     try:
-        rows = _inventory_rows(get_inventory())
+        user = _authenticated_user(request)
+        rows = _inventory_rows(get_inventory(user.id))
     except InventoryRepositoryError as error:
         return [], str(error)
+    except (AuthError, InventoryInputError) as error:
+        return [], str(error)
     return rows, f"{len(rows)} ingrédient(s) dans l'inventaire."
+
+
+def session_user_label(request: gr.Request) -> str:
+    try:
+        user = _authenticated_user(request)
+    except (AuthError, InventoryInputError) as error:
+        return str(error)
+    return f"Connecté en tant que **{escape(user.full_name)}**"
 
 
 def load_manual_ingredient_suggestions() -> tuple[dict[str, object], str]:
@@ -1146,6 +1172,17 @@ def build_demo() -> gr.Blocks:
             </div>
             """
         )
+        with gr.Row():
+            user_label = gr.Markdown("Chargement de la session…")
+            gr.HTML(
+                """
+                <form action="/auth/logout" method="post">
+                    <button class="sf-secondary-btn" type="submit">
+                        Déconnexion
+                    </button>
+                </form>
+                """
+            )
 
         # =========================
         # HERO
@@ -1698,13 +1735,15 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 inventory_status,
             ],
         )
+        demo.load(
+            fn=session_user_label,
+            outputs=[user_label],
+        )
 
     return demo
 
 
 if __name__ == "__main__":
-    build_demo().launch(
-        server_name=settings.gradio_host,
-        server_port=settings.gradio_port,
-        share=False,
+    raise SystemExit(
+        "Lancez SmartFinder via `python -m smart_recipe_inventory_manager.web_app`."
     )
