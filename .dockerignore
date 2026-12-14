@@ -13,3 +13,5 @@ htmlcov/
 dist/
 build/
 .vscode/
+**/__pycache__/
+**/*.pyc
