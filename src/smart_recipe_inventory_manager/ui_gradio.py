@@ -628,7 +628,7 @@ body {
         ),
         radial-gradient(
             circle at 85% 30%,
-            rgba(42,122,255,.06),
+            rgba(184,255,61,.03),
             transparent 28%
         ),
         #070b12 !important;
@@ -1217,14 +1217,14 @@ body {
 }
 
 :root {
-    --sf-bg: #f5f2e7;
-    --sf-surface: #fffdf6;
-    --sf-surface-2: #edf2e8;
-    --sf-border: #dce5d8;
-    --sf-text: #26382c;
-    --sf-muted: #637366;
-    --sf-lime: #668d4d;
-    --sf-lime-soft: #e8f0e2;
+    --sf-bg: #070b12;
+    --sf-surface: #0d131d;
+    --sf-surface-2: #121a26;
+    --sf-border: rgba(255, 255, 255, .09);
+    --sf-text: #f5f7f2;
+    --sf-muted: #8d96a5;
+    --sf-lime: #b8ff3d;
+    --sf-lime-soft: rgba(184, 255, 61, .12);
     --sf-orange: #c96e3e;
     --sf-cream: #faf7ee;
 }
@@ -1238,7 +1238,7 @@ body,
 
 .gradio-container {
     background:
-        radial-gradient(circle at 8% 0%, #e8efdf, transparent 30%),
+        radial-gradient(circle at 8% 0%, var(--sf-lime-soft), transparent 30%),
         var(--sf-bg) !important;
 }
 
@@ -1250,14 +1250,14 @@ body,
     border: 1px solid var(--sf-border);
     border-radius: 20px;
     background: var(--sf-surface);
-    box-shadow: 0 8px 24px rgba(38, 56, 44, .06);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, .2);
 }
 
 .sf-logo {
     display: flex;
     align-items: center;
     gap: 10px;
-    color: #284634 !important;
+    color: var(--sf-text) !important;
     font-size: 23px;
     font-weight: 850;
     letter-spacing: -.8px;
@@ -1290,29 +1290,52 @@ body,
 }
 
 .sf-logout-form button:hover {
-    border-color: var(--sf-orange);
-    color: var(--sf-orange);
+    border-color: var(--sf-lime);
+    color: var(--sf-lime);
 }
 
-.sf-tabs .tab-nav button {
-    color: var(--sf-muted) !important;
+.sf-tabs [role="tab"] {
+    border: 1px solid var(--sf-border) !important;
+    border-radius: 10px 10px 0 0 !important;
+    background: #293344 !important;
+    color: #c5ceda !important;
+    opacity: 1 !important;
     font-weight: 750 !important;
 }
 
-.sf-tabs .tab-nav button.selected {
-    color: #365f3e !important;
+.sf-tabs [role="tab"][aria-selected="true"] {
+    background: var(--sf-surface) !important;
+    color: var(--sf-lime) !important;
     border-color: var(--sf-lime) !important;
+}
+
+.sf-tabs [role="tab"][aria-selected="false"]:hover {
+    background: #364355 !important;
+    color: var(--sf-text) !important;
+}
+
+.sf-manual-add-btn {
+    min-height: 52px !important;
+    border: 0 !important;
+    border-radius: 14px !important;
+    background: var(--sf-lime) !important;
+    color: #071008 !important;
+    font-weight: 800 !important;
+}
+
+.sf-manual-add-btn:hover {
+    background: #8bea32 !important;
 }
 
 .sf-hero {
     padding: 48px 24px 36px;
     border-radius: 24px;
-    background: linear-gradient(120deg, #e8efdf, #fffdf6 72%);
+    background: linear-gradient(120deg, var(--sf-surface), var(--sf-bg) 72%);
 }
 
 .sf-hero h1,
 .sf-section-title h2 {
-    color: #284634 !important;
+    color: var(--sf-text) !important;
 }
 
 .sf-hero p,
@@ -1332,18 +1355,18 @@ body,
     border: 1px solid var(--sf-border) !important;
     border-radius: 20px !important;
     background: var(--sf-surface) !important;
-    box-shadow: 0 10px 30px rgba(38, 56, 44, .06) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .2) !important;
 }
 
 .sf-image {
-    border-color: #9db58e !important;
-    background: #f8faf4 !important;
+    border-color: var(--sf-lime) !important;
+    background: var(--sf-surface) !important;
 }
 
 .sf-primary-btn {
     background: var(--sf-lime) !important;
-    color: #fffdf6 !important;
-    box-shadow: 0 8px 18px rgba(72, 111, 63, .18) !important;
+    color: #071008 !important;
+    box-shadow: 0 8px 18px var(--sf-lime-soft) !important;
 }
 
 .sf-secondary-btn {
@@ -1356,8 +1379,8 @@ body,
     padding: 12px 15px;
     border-left: 4px solid var(--sf-orange);
     border-radius: 8px;
-    background: #fff1e7;
-    color: #754126 !important;
+    background: var(--sf-surface-2);
+    color: var(--sf-text) !important;
 }
 
 .sf-table,
@@ -1368,7 +1391,7 @@ body,
 
 .sf-table th {
     background: var(--sf-surface-2) !important;
-    color: #48604d !important;
+    color: var(--sf-muted) !important;
 }
 
 .sf-recipes {
@@ -1398,7 +1421,7 @@ body,
 
 .sf-recipe-heading h3 {
     margin: 0;
-    color: #284634;
+    color: var(--sf-text);
     font-size: 22px;
 }
 
@@ -1423,7 +1446,7 @@ body,
 }
 
 .sf-match-label strong {
-    color: #426d42;
+    color: var(--sf-text);
 }
 
 .sf-match-track {
@@ -1431,7 +1454,7 @@ body,
     margin-top: 10px;
     overflow: hidden;
     border-radius: 99px;
-    background: #d8e1d3;
+    background: var(--sf-border);
 }
 
 .sf-match-track span {
@@ -1456,7 +1479,7 @@ body,
 
 .sf-recipe-details h4 {
     margin: 0 0 8px;
-    color: #426d42;
+    color: var(--sf-text);
 }
 
 .sf-recipe-details ul,
@@ -1479,7 +1502,7 @@ body,
 
 .sf-recipe-metrics h3 {
     margin: 0 0 10px;
-    color: #426d42;
+    color: var(--sf-text);
 }
 
 .sf-recipe-metrics div {
@@ -1683,8 +1706,16 @@ def build_demo() -> gr.Blocks:
                         "Date ouverture (AAAA-MM-JJ)",
                     ],
                     datatype=[
-                        "str", "number", "str", "str", "bool",
-                        "str", "str", "str", "str", "str",
+                        "str",
+                        "number",
+                        "str",
+                        "str",
+                        "bool",
+                        "str",
+                        "str",
+                        "str",
+                        "str",
+                        "str",
                     ],
                     label="Ingrédients détectés",
                     type="array",
@@ -1708,7 +1739,10 @@ def build_demo() -> gr.Blocks:
                         label="Unité (optionnelle)",
                         placeholder="g, ml, pièce...",
                     )
-                    manual_add_button = gr.Button("Ajouter à ma liste")
+                    manual_add_button = gr.Button(
+                        "Ajouter à ma liste",
+                        elem_classes=["sf-manual-add-btn"],
+                    )
 
                 manual_status = gr.Markdown(elem_classes=["sf-status"])
 

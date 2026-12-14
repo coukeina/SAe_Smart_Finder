@@ -83,6 +83,11 @@ class InventoryServiceTests(unittest.TestCase):
                     "name": "Tomate",
                     "quantity": 2.0,
                     "maturity": None,
+                    "expiration_date": None,
+                    "date_type": None,
+                    "storage_location": None,
+                    "opened": None,
+                    "opened_at": None,
                     "unit": "kg",
                 }
             ],
@@ -140,10 +145,9 @@ class InventoryServiceTests(unittest.TestCase):
                 return_value=[],
             ),
         ):
-            save_confirmed_inventory([
-                ["Lait", 1, None, True, "2026-12-20", "DLC",
-                 "frigo", False, None]
-            ])
+            save_confirmed_inventory(
+                [["Lait", 1, None, True, "2026-12-20", "DLC", "frigo", False, None]], 1
+            )
 
         ingredient = save.call_args.args[0][0]
         self.assertEqual(ingredient["expiration_date"], "2026-12-20")
@@ -156,12 +160,12 @@ class InventoryServiceTests(unittest.TestCase):
             ) as save,
             self.assertRaises(InventoryInputError),
         ):
-            save_confirmed_inventory([
-                ["Lait", 1, None, True, "2026-02-30", "DLC",
-                 "frigo", False, None]
-            ])
+            save_confirmed_inventory(
+                [["Lait", 1, None, True, "2026-02-30", "DLC", "frigo", False, None]], 1
+            )
 
         save.assert_not_called()
+
 
 class InventoryRepositoryTests(unittest.TestCase):
     def test_save_upserts_ingredients_and_inventory(self) -> None:
@@ -259,9 +263,8 @@ class InventoryUiTests(unittest.TestCase):
 
         self.assertEqual(
             rows,
-            [["Tomate", 2.0, None, "mûre", None, True,
-              None, None, None, None, None]],
-        )        
+            [["Tomate", 2.0, None, "mûre", None, True, None, None, None, None, None]],
+        )
         self.assertIn("1 ingrédient", status)
         save.assert_called_once_with(
             [["Tomate", 2, "mûre"]],
