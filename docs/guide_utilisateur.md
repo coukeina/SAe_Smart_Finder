@@ -27,10 +27,12 @@ Pour réinitialiser un mot de passe oublié, ouvrez le lien correspondant depuis
 la page de connexion. Le lien temporaire affiché sur la page de confirmation
 expire au bout de 30 minutes.
 
-## 3. Découvrir l'accueil
+## 3. Naviguer dans l'application
 
-La page d'accueil présente SmartFinder et les étapes du parcours. Faites
-défiler la page pour passer de la photo aux recettes, puis à l'inventaire.
+L'en-tête affiche le logo SmartFinder, le nom du compte connecté et le bouton
+**Déconnexion**. Les trois onglets organisent l'application : **Mon frigo**
+pour les photos et ingrédients, **Recettes** pour les préférences et résultats,
+et **Inventaire** pour les aliments enregistrés.
 
 ![Page d'accueil SmartFinder](img/01_accueil.png)
 
@@ -38,7 +40,7 @@ défiler la page pour passer de la photo aux recettes, puis à l'inventaire.
 
 ## 4. Ajouter une ou plusieurs photos
 
-Dans la section photo, déposez une image de votre réfrigérateur, placard ou
+Dans l'onglet **Mon frigo**, déposez une image de votre réfrigérateur, placard ou
 directement de vos aliments. Vous pouvez aussi importer plusieurs photos.
 Une image nette, bien éclairée et cadrée sur les aliments facilite leur
 reconnaissance.
@@ -70,14 +72,12 @@ si elle n'a pas pu être déterminée.
 
 *Les ingrédients détectés peuvent être vérifiés avant de poursuivre.*
 
-Quand la liste vous convient, cliquez sur « Tout est bon, continuer → » pour
-afficher les préférences.
-
 ## 6. Choisir ses préférences
 
-Indiquez le nombre de personnes et le temps disponible, puis ajoutez une envie
-particulière si vous le souhaitez (par exemple « végétarien » ou « épicé »).
-Cliquez sur « ✦ Trouver mes recettes » pour lancer la génération.
+Ouvrez l'onglet **Recettes**. Indiquez le nombre de personnes et le temps
+disponible, puis ajoutez une envie particulière si vous le souhaitez (par
+exemple « végétarien » ou « épicé »). Cliquez sur « ✦ Trouver mes recettes »
+pour lancer la génération.
 
 ![Préférences de recettes](img/05_preferences.png)
 
@@ -85,10 +85,10 @@ Cliquez sur « ✦ Trouver mes recettes » pour lancer la génération.
 
 ## 7. Lire les recettes
 
-La section « 03 — Voilà ce qu'on peut cuisiner ✦ » affiche deux recettes. Pour
-chacune, lisez le titre, le temps de préparation, la liste des ingrédients et
-les étapes numérotées. Vérifiez que les ingrédients vous conviennent avant de
-cuisiner.
+Chaque recette apparaît dans une carte avec son temps de préparation, ses
+ingrédients et ses étapes. La barre de correspondance indique le pourcentage
+d'ingrédients de la recette présents dans la liste du frigo. Vérifiez que les
+ingrédients vous conviennent avant de cuisiner.
 
 ![Deux recettes avec leurs ingrédients, étapes et métriques](img/06_recettes.png)
 
@@ -100,7 +100,7 @@ pouvez l'ignorer pour cuisiner.
 
 ## 8. Gérer son inventaire
 
-Dans « Ouvrir mon inventaire », cliquez sur « ＋ Ajouter les ingrédients détectés »
+Dans l'onglet **Inventaire**, cliquez sur « ＋ Ajouter les ingrédients détectés »
 pour enregistrer les ingrédients actuellement affichés. L'application confirme
 l'action avec le message « Inventaire confirmé : N ingrédient(s) enregistré(s). »
 et affiche le tableau « Inventaire enregistré ».

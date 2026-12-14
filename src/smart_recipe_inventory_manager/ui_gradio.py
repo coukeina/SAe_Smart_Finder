@@ -56,27 +56,108 @@ def save_json(name: str, payload: dict[str, object], stamp: str) -> Path:
     return path
 
 
-def _format_recipe(recipe: dict[str, object]) -> str:
-    title = str(recipe.get("title") or "Recette proposée")
-    recipe_text = f"## {title}\n"
+def _recipe_match(
+    recipe: dict[str, object],
+    available_names: set[str],
+) -> tuple[int, int, int]:
+    raw_ingredients = recipe.get("ingredients")
+    if not isinstance(raw_ingredients, list):
+        return 0, 0, 0
 
+    ingredients = []
+    for ingredient in raw_ingredients:
+        if isinstance(ingredient, str) and ingredient.strip():
+            clean_name = ingredient.strip()
+            normalized = _normalize_ingredient_name(clean_name)
+            if not any(
+                _is_detected_ingredient(clean_name, {_normalize_ingredient_name(item)})
+                or _is_detected_ingredient(item, {normalized})
+                for item in ingredients
+            ):
+                ingredients.append(clean_name)
+
+    total = len(ingredients)
+    matched = sum(
+        _is_detected_ingredient(name, available_names) for name in ingredients
+    )
+    percentage = round(100 * matched / total) if total else 0
+    return percentage, matched, total
+
+
+def _format_recipe(
+    recipe: dict[str, object],
+    available_names: set[str],
+) -> str:
+    title = escape(str(recipe.get("title") or "Recette proposée"))
     cooking_time = recipe.get("cooking_time")
-    if cooking_time:
-        recipe_text += f"\n**Temps de préparation :** {cooking_time}\n"
+    ingredients = recipe.get("ingredients")
+    ingredients = ingredients if isinstance(ingredients, list) else []
+    steps = recipe.get("steps")
+    steps = steps if isinstance(steps, list) else []
+    percentage, matched, total = _recipe_match(recipe, available_names)
 
-    ingredients = recipe.get("ingredients", [])
-    if isinstance(ingredients, list) and ingredients:
-        recipe_text += "\n### Ingrédients\n" + "\n".join(
-            f"- {ingredient}" for ingredient in ingredients
-        )
+    cooking_time_html = (
+        f'<p class="sf-recipe-time">{escape(str(cooking_time))}</p>'
+        if cooking_time
+        else ""
+    )
+    ingredients_html = "".join(
+        f"<li>{escape(str(ingredient))}</li>"
+        for ingredient in ingredients
+        if isinstance(ingredient, str)
+    )
+    steps_html = "".join(
+        f"<li>{escape(str(step))}</li>" for step in steps if isinstance(step, str)
+    )
 
-    steps = recipe.get("steps", [])
-    if isinstance(steps, list) and steps:
-        recipe_text += "\n\n### Préparation\n" + "\n".join(
-            f"{index}. {step}" for index, step in enumerate(steps, start=1)
-        )
+    return f"""
+        <article class="sf-recipe-card">
+            <div class="sf-recipe-heading">
+                <h3>{title}</h3>
+                {cooking_time_html}
+            </div>
+            <div class="sf-match">
+                <div class="sf-match-label">
+                    <span>Correspondance avec ton frigo</span>
+                    <strong>{percentage} %</strong>
+                </div>
+                <div class="sf-match-track" role="progressbar"
+                     aria-valuemin="0" aria-valuemax="100"
+                     aria-valuenow="{percentage}">
+                    <span style="width: {percentage}%"></span>
+                </div>
+                <p>{matched} ingrédient(s) possédé(s) sur {total}</p>
+            </div>
+            <div class="sf-recipe-details">
+                <section>
+                    <h4>Ingrédients</h4>
+                    <ul>{ingredients_html}</ul>
+                </section>
+                <section>
+                    <h4>Préparation</h4>
+                    <ol>{steps_html}</ol>
+                </section>
+            </div>
+        </article>
+    """
 
-    return recipe_text
+
+def _format_recipe_metrics(metrics: dict[str, object]) -> str:
+    lines = _format_metrics(metrics, GENERATION_METRICS).splitlines()
+    rows = []
+    for line in lines:
+        label, separator, value = line.removeprefix("- **").partition(" :** ")
+        if separator:
+            rows.append(
+                f"<div><span>{escape(label)}</span><strong>{escape(value)}</strong></div>"
+            )
+    if not rows:
+        return ""
+    return (
+        '<section class="sf-recipe-metrics"><h3>Métriques</h3>'
+        + "".join(rows)
+        + "</section>"
+    )
 
 
 def _format_metrics(
@@ -393,12 +474,21 @@ async def propose_recipes(
     if not isinstance(recipes, list) or not recipes:
         return "Les recettes générées ont un format invalide."
 
-    message = "\n\n---\n\n".join(
-        _format_recipe(recipe) for recipe in recipes if isinstance(recipe, dict)
-    )
+    available_names = {
+        _normalize_ingredient_name(str(ingredient["name"]))
+        for ingredient in ingredients
+    }
+    recipe_cards = [
+        _format_recipe(recipe, available_names)
+        for recipe in recipes
+        if isinstance(recipe, dict)
+    ]
+    if not recipe_cards:
+        return "Les recettes générées ont un format invalide."
+    message = '<div class="sf-recipe-list">' + "".join(recipe_cards) + "</div>"
     metrics = result.get("metrics")
     if isinstance(metrics, dict):
-        message += "\n\n### Métriques\n" + _format_metrics(metrics, GENERATION_METRICS)
+        message += _format_recipe_metrics(metrics)
     try:
         save_json(
             "recipes",
@@ -1114,12 +1204,305 @@ body {
     display: none !important;
 }
 }
+
+:root {
+    --sf-bg: #f5f2e7;
+    --sf-surface: #fffdf6;
+    --sf-surface-2: #edf2e8;
+    --sf-border: #dce5d8;
+    --sf-text: #26382c;
+    --sf-muted: #637366;
+    --sf-lime: #668d4d;
+    --sf-lime-soft: #e8f0e2;
+    --sf-orange: #c96e3e;
+    --sf-cream: #faf7ee;
+}
+
+html,
+body,
+.gradio-container {
+    background: var(--sf-bg) !important;
+    color: var(--sf-text) !important;
+}
+
+.gradio-container {
+    background:
+        radial-gradient(circle at 8% 0%, #e8efdf, transparent 30%),
+        var(--sf-bg) !important;
+}
+
+.sf-app-header {
+    align-items: center;
+    gap: 20px;
+    margin-bottom: 24px;
+    padding: 14px 20px;
+    border: 1px solid var(--sf-border);
+    border-radius: 20px;
+    background: var(--sf-surface);
+    box-shadow: 0 8px 24px rgba(38, 56, 44, .06);
+}
+
+.sf-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #284634 !important;
+    font-size: 23px;
+    font-weight: 850;
+    letter-spacing: -.8px;
+}
+
+.sf-logo svg {
+    width: 30px;
+    height: 30px;
+    color: var(--sf-lime);
+}
+
+.sf-logo span {
+    color: var(--sf-lime) !important;
+}
+
+.sf-user-label {
+    margin-left: auto;
+    color: var(--sf-muted) !important;
+    text-align: right;
+}
+
+.sf-logout-form button {
+    padding: 10px 15px;
+    border: 1px solid var(--sf-border);
+    border-radius: 12px;
+    background: var(--sf-surface-2);
+    color: var(--sf-text);
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.sf-logout-form button:hover {
+    border-color: var(--sf-orange);
+    color: var(--sf-orange);
+}
+
+.sf-tabs .tab-nav button {
+    color: var(--sf-muted) !important;
+    font-weight: 750 !important;
+}
+
+.sf-tabs .tab-nav button.selected {
+    color: #365f3e !important;
+    border-color: var(--sf-lime) !important;
+}
+
+.sf-hero {
+    padding: 48px 24px 36px;
+    border-radius: 24px;
+    background: linear-gradient(120deg, #e8efdf, #fffdf6 72%);
+}
+
+.sf-hero h1,
+.sf-section-title h2 {
+    color: #284634 !important;
+}
+
+.sf-hero p,
+.sf-section-title p {
+    color: var(--sf-muted) !important;
+}
+
+.sf-eyebrow,
+.sf-step.active {
+    color: var(--sf-lime) !important;
+}
+
+.sf-card,
+.sf-recipes,
+.sf-inventory-card,
+.sf-recipe-card {
+    border: 1px solid var(--sf-border) !important;
+    border-radius: 20px !important;
+    background: var(--sf-surface) !important;
+    box-shadow: 0 10px 30px rgba(38, 56, 44, .06) !important;
+}
+
+.sf-image {
+    border-color: #9db58e !important;
+    background: #f8faf4 !important;
+}
+
+.sf-primary-btn {
+    background: var(--sf-lime) !important;
+    color: #fffdf6 !important;
+    box-shadow: 0 8px 18px rgba(72, 111, 63, .18) !important;
+}
+
+.sf-secondary-btn {
+    border-color: var(--sf-border) !important;
+    background: var(--sf-surface-2) !important;
+    color: var(--sf-text) !important;
+}
+
+.sf-status {
+    padding: 12px 15px;
+    border-left: 4px solid var(--sf-orange);
+    border-radius: 8px;
+    background: #fff1e7;
+    color: #754126 !important;
+}
+
+.sf-table,
+.sf-table td {
+    background: var(--sf-surface) !important;
+    color: var(--sf-text) !important;
+}
+
+.sf-table th {
+    background: var(--sf-surface-2) !important;
+    color: #48604d !important;
+}
+
+.sf-recipes {
+    min-height: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+.sf-recipe-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+    gap: 18px;
+}
+
+.sf-recipe-card {
+    padding: 22px;
+}
+
+.sf-recipe-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.sf-recipe-heading h3 {
+    margin: 0;
+    color: #284634;
+    font-size: 22px;
+}
+
+.sf-recipe-time {
+    margin: 2px 0 0;
+    color: var(--sf-muted);
+    white-space: nowrap;
+}
+
+.sf-match {
+    margin: 20px 0;
+    padding: 14px;
+    border-radius: 14px;
+    background: var(--sf-surface-2);
+}
+
+.sf-match-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    color: var(--sf-muted);
+}
+
+.sf-match-label strong {
+    color: #426d42;
+}
+
+.sf-match-track {
+    height: 9px;
+    margin-top: 10px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: #d8e1d3;
+}
+
+.sf-match-track span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--sf-lime);
+}
+
+.sf-match p {
+    margin: 8px 0 0;
+    color: var(--sf-muted);
+    font-size: 12px;
+}
+
+.sf-recipe-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 18px;
+    color: var(--sf-text);
+}
+
+.sf-recipe-details h4 {
+    margin: 0 0 8px;
+    color: #426d42;
+}
+
+.sf-recipe-details ul,
+.sf-recipe-details ol {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.sf-recipe-details li {
+    margin: 5px 0;
+}
+
+.sf-recipe-metrics {
+    margin-top: 18px;
+    padding: 16px 20px;
+    border: 1px solid var(--sf-border);
+    border-radius: 16px;
+    background: var(--sf-surface);
+}
+
+.sf-recipe-metrics h3 {
+    margin: 0 0 10px;
+    color: #426d42;
+}
+
+.sf-recipe-metrics div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 4px 0;
+    color: var(--sf-muted);
+}
+
+.sf-recipe-metrics strong {
+    color: var(--sf-text);
+}
+
+.sf-footer {
+    color: var(--sf-muted);
+}
+
+@media (max-width: 700px) {
+    .sf-app-header {
+        flex-wrap: wrap;
+        padding: 12px;
+    }
+
+    .sf-user-label {
+        margin-left: 0;
+        text-align: left;
+    }
+
+    .sf-recipe-heading {
+        display: block;
+    }
+}
 """
-
-
-def reveal_preferences():
-    """Reveal recipe preferences after ingredient validation."""
-    return gr.update(visible=True)
 
 
 async def check_ollama_from_ui() -> str:
@@ -1146,8 +1529,8 @@ def build_demo() -> gr.Blocks:
         title="SmartFinder",
         css=CUSTOM_CSS,
         theme=gr.themes.Base(
-            primary_hue="lime",
-            neutral_hue="slate",
+            primary_hue="green",
+            neutral_hue="stone",
             radius_size="lg",
             font=[
                 gr.themes.GoogleFont("Inter"),
@@ -1159,365 +1542,279 @@ def build_demo() -> gr.Blocks:
         # =========================
         # HEADER
         # =========================
-        gr.HTML(
-            """
-            <div class="sf-header">
-                <div class="sf-logo">
-                    Smart<span>Finder</span>
-                </div>
-
-                <div class="sf-badge">
-                    <span>●</span>
-                    Smart food assistant
-                </div>
-            </div>
-            """
-        )
-        with gr.Row():
-            user_label = gr.Markdown("Chargement de la session…")
+        with gr.Row(elem_classes=["sf-app-header"]):
             gr.HTML(
                 """
-                <form action="/auth/logout" method="post">
-                    <button class="sf-secondary-btn" type="submit">
+                <div class="sf-logo">
+                    <svg viewBox="0 0 32 32" aria-hidden="true">
+                        <path d="M27.5 4.5C16 4.8 7.1 8.3 5.2 16.1
+                            3.8 21.8 8.2 26 13 24.7
+                            21.2 22.5 26.4 14.8 27.5 4.5ZM9 22.8
+                            C12.8 17.4 17.3 13.3 23 9.8"
+                            fill="none" stroke="currentColor"
+                            stroke-linecap="round" stroke-width="2.5"/>
+                    </svg>
+                    <strong>Smart<span>Finder</span></strong>
+                </div>
+                """
+            )
+            user_label = gr.Markdown(
+                "Chargement de la session…",
+                elem_classes=["sf-user-label"],
+            )
+            gr.HTML(
+                """
+                <form action="/auth/logout" method="post" class="sf-logout-form">
+                    <button type="submit">
                         Déconnexion
                     </button>
                 </form>
                 """
             )
 
-        # =========================
-        # HERO
-        # =========================
-        gr.HTML(
-            """
-            <section class="sf-hero">
-
-                <div class="sf-eyebrow">
-                    ✦ AI-POWERED FOOD ASSISTANT
-                </div>
-
-                <h1>
-                    COOK WHAT<br>
-                    YOU ALREADY HAVE.
-                </h1>
-
-                <p>
-                    Ton frigo est probablement plus rempli que tu ne le penses.
-                    Prends une photo. SmartFinder détecte tes aliments et
-                    transforme ce que tu as déjà en idées de repas.
-                </p>
-
-            </section>
-            """
-        )
-
-        # =========================
-        # STEP 1 — PHOTO
-        # =========================
-        gr.HTML(
-            """
-            <div class="sf-section-title">
-                <h2>01 — Montre-nous ce que tu as</h2>
-                <p>
-                    Une photo nette de ton frigo, placard
-                    ou directement de tes aliments suffit.
-                </p>
-            </div>
-            """
-        )
-
-        with gr.Group(elem_classes=["sf-card"]), gr.Row(equal_height=True):
-            image_input = gr.Image(
-                label="Photo de tes aliments",
-                type="filepath",
-                sources=["upload", "clipboard", "webcam"],
-                height=330,
-                elem_classes=["sf-image"],
-            )
-
-            photos_input = gr.File(
-                label="Importer plusieurs photos",
-                file_count="multiple",
-                file_types=["image"],
-                type="filepath",
-            )
-
-        with gr.Column():
-            gr.Markdown(
-                """
-### Une bonne photo fait toute la différence
-
-Pour obtenir une détection plus précise :
-
-- garde les aliments **visibles**
-- évite une photo trop sombre
-- rapproche-toi si ton frigo est très rempli
-- tu pourras **corriger les résultats** ensuite
-
-L'IA ne doit utiliser que les aliments réellement détectés.
+        with gr.Tabs(elem_classes=["sf-tabs"]):
+            with gr.Tab("Mon frigo"):
+                # =========================
+                # HERO
+                # =========================
+                gr.HTML(
                     """
-            )
+                    <section class="sf-hero">
 
-            ingredients_button = gr.Button(
-                "Analyser ma photo",
-                variant="primary",
-                elem_classes=["sf-primary-btn"],
-            )
-            detailed_analysis_input = gr.Checkbox(
-                label="Analyse détaillée",
-                value=True,
-            )
+                        <h1>
+                            Ton frigo,<br>
+                            plein d'idées.
+                        </h1>
 
-        ingredients_status = gr.Markdown(elem_classes=["sf-status"])
-        # =========================
-        # STEP 2 — INGREDIENTS
-        # =========================
-        gr.HTML(
-            """
-    <div style="
-        padding: 28px 26px;
-        height: 100%;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    ">
+                        <p>
+                            Ajoute une ou plusieurs photos, vérifie les aliments
+                            détectés et découvre ce que tu peux cuisiner.
+                        </p>
 
-        <div class="sf-eyebrow">
-            BEFORE YOU SCAN
-        </div>
-
-        <h2 style="
-            font-size: 28px;
-            line-height: 1.1;
-            letter-spacing: -1px;
-            margin: 0 0 25px;
-        ">
-            Give the AI<br>
-            something good to see.
-        </h2>
-
-        <div style="
-            display:grid;
-            gap:14px;
-            color:#9aa4b3;
-            font-size:14px;
-        ">
-
-            <div>
-                <b style="color:#b8ff3d;">01</b>
-                &nbsp; Garde les aliments visibles
-            </div>
-
-            <div>
-                <b style="color:#b8ff3d;">02</b>
-                &nbsp; Évite les photos trop sombres
-            </div>
-
-            <div>
-                <b style="color:#b8ff3d;">03</b>
-                &nbsp; Cadre au plus près des aliments
-            </div>
-
-            <div>
-                <b style="color:#b8ff3d;">04</b>
-                &nbsp; Vérifie la détection avant de cuisiner
-            </div>
-
-        </div>
-
-        <div style="
-            margin-top:28px;
-            padding:14px 16px;
-            border:1px solid rgba(184,255,61,.12);
-            border-radius:14px;
-            background:rgba(184,255,61,.04);
-            color:#b6c0cd;
-            font-size:12px;
-            line-height:1.5;
-        ">
-            ✦ SmartFinder ne doit jamais inventer
-            un aliment absent de la photo.
-        </div>
-
-    </div>
-    """
-        )
-
-        resultats_photos = gr.State([])
-        photo_affichee = gr.State(None)
-        manual_metadata = gr.State({})
-
-        photo_selectionnee = gr.Dropdown(
-            label="Choisir une photo",
-            choices=[],
-        )
-
-        ingredients_output = gr.Dataframe(
-            headers=[
-                "Aliment",
-                "Quantité",
-                "Maturité",
-                "Vues photo/zone",
-                "Sélectionné",
-            ],
-            datatype=["str", "number", "str", "str", "bool"],
-            label="Ingrédients détectés",
-            type="array",
-            interactive=True,
-            wrap=True,
-            elem_classes=["sf-table"],
-        )
-
-        with gr.Row():
-            manual_ingredient_input = gr.Dropdown(
-                label="Aliment non détecté",
-                choices=[],
-                allow_custom_value=True,
-                filterable=True,
-            )
-            manual_quantity_input = gr.Number(
-                label="Quantité (optionnelle)",
-                minimum=0,
-            )
-            manual_unit_input = gr.Textbox(
-                label="Unité (optionnelle)",
-                placeholder="g, ml, pièce...",
-            )
-            manual_add_button = gr.Button("Ajouter à ma liste")
-
-        manual_status = gr.Markdown(elem_classes=["sf-status"])
-
-        continue_button = gr.Button(
-            "Tout est bon, continuer →",
-            variant="primary",
-            elem_classes=["sf-primary-btn"],
-        )
-
-        # =========================
-        # PREFERENCES
-        # Cachées au démarrage
-        # =========================
-        with gr.Column(
-            visible=False, elem_id="preferences-section"
-        ) as preferences_section:
-            gr.HTML(
-                """
-                <div class="sf-divider sf-section-title">
-                    <div class="sf-eyebrow">MAKE IT YOURS</div>
-                    <h2>Comment veux-tu manger aujourd'hui ?</h2>
-                    <p>
-                        Donne-moi quelques préférences et je m'occupe du reste.
-                    </p>
-                </div>
-                """
-            )
-
-            with gr.Row():
-                servings_input = gr.Radio(
-                    choices=["1", "2", "3", "4+"],
-                    value="2",
-                    label="👥 Pour combien de personnes ?",
-                    elem_classes=["sf-preferences"],
+                    </section>
+                    """
                 )
 
-                time_input = gr.Radio(
-                    choices=[
-                        "⚡ Moins de 15 min",
-                        "⏱️ Moins de 30 min",
-                        "🍳 Peu importe",
+                # =========================
+                # STEP 1 — PHOTO
+                # =========================
+                gr.HTML(
+                    """
+                    <div class="sf-section-title">
+                        <h2>01 — Montre-nous ce que tu as</h2>
+                        <p>
+                            Une photo nette de ton frigo, placard
+                            ou directement de tes aliments suffit.
+                        </p>
+                    </div>
+                    """
+                )
+
+                with gr.Group(elem_classes=["sf-card"]), gr.Row(equal_height=True):
+                    image_input = gr.Image(
+                        label="Photo de tes aliments",
+                        type="filepath",
+                        sources=["upload", "clipboard", "webcam"],
+                        height=330,
+                        elem_classes=["sf-image"],
+                    )
+
+                    photos_input = gr.File(
+                        label="Importer plusieurs photos",
+                        file_count="multiple",
+                        file_types=["image"],
+                        type="filepath",
+                    )
+
+                with gr.Column():
+                    gr.Markdown(
+                        """
+        ### Une bonne photo fait toute la différence
+
+        Pour obtenir une détection plus précise :
+
+        - garde les aliments **visibles**
+        - évite une photo trop sombre
+        - rapproche-toi si ton frigo est très rempli
+        - tu pourras **corriger les résultats** ensuite
+
+        L'IA ne doit utiliser que les aliments réellement détectés.
+                            """
+                    )
+
+                    ingredients_button = gr.Button(
+                        "Analyser ma photo",
+                        variant="primary",
+                        elem_classes=["sf-primary-btn"],
+                    )
+                    detailed_analysis_input = gr.Checkbox(
+                        label="Analyse détaillée",
+                        value=True,
+                    )
+
+                ingredients_status = gr.Markdown(elem_classes=["sf-status"])
+                # =========================
+                # STEP 2 — INGREDIENTS
+                # =========================
+                manual_metadata = gr.State({})
+
+                ingredients_output = gr.Dataframe(
+                    headers=[
+                        "Aliment",
+                        "Quantité",
+                        "Maturité",
+                        "Vues photo/zone",
+                        "Sélectionné",
                     ],
-                    value="⏱️ Moins de 30 min",
-                    label="Temps disponible",
-                    elem_classes=["sf-preferences"],
+                    datatype=["str", "number", "str", "str", "bool"],
+                    label="Ingrédients détectés",
+                    type="array",
+                    interactive=True,
+                    wrap=True,
+                    elem_classes=["sf-table"],
                 )
 
-            preferences_input = gr.Textbox(
-                label="Une envie particulière ?",
-                placeholder="Healthy, végétarien, épicé, comfort food...",
-                lines=2,
-                elem_classes=["sf-preferences"],
-            )
+                with gr.Row():
+                    manual_ingredient_input = gr.Dropdown(
+                        label="Aliment non détecté",
+                        choices=[],
+                        allow_custom_value=True,
+                        filterable=True,
+                    )
+                    manual_quantity_input = gr.Number(
+                        label="Quantité (optionnelle)",
+                        minimum=0,
+                    )
+                    manual_unit_input = gr.Textbox(
+                        label="Unité (optionnelle)",
+                        placeholder="g, ml, pièce...",
+                    )
+                    manual_add_button = gr.Button("Ajouter à ma liste")
 
-            recipes_button = gr.Button(
-                "✦ Trouver mes recettes",
-                variant="primary",
-                elem_classes=["sf-primary-btn"],
-            )
+                manual_status = gr.Markdown(elem_classes=["sf-status"])
 
-        # =========================
-        # STEP 3 — RECIPES
-        # =========================
-        with gr.Column(elem_id="recipes-section"):
-            gr.HTML(
-                """
-                <div class="sf-divider sf-section-title">
-                    <div class="sf-eyebrow">SMART MATCHES</div>
-                    <h2>03 — Voilà ce qu'on peut cuisiner ✦</h2>
-                    <p>
-                        Des recettes pensées à partir de ce que
-                        tu as réellement chez toi.
-                    </p>
-                </div>
-                """
-            )
+            with gr.Tab("Recettes"):
+                # =========================
+                # PREFERENCES
+                # =========================
+                with gr.Column(elem_id="preferences-section"):
+                    gr.HTML(
+                        """
+                        <div class="sf-divider sf-section-title">
+                            <div class="sf-eyebrow">MAKE IT YOURS</div>
+                            <h2>Comment veux-tu manger aujourd'hui ?</h2>
+                            <p>
+                                Donne-moi quelques préférences et je m'occupe du reste.
+                            </p>
+                        </div>
+                        """
+                    )
 
-            recipe_output = gr.Markdown(
-                """
-### Tes recettes arrivent ici
+                    with gr.Row():
+                        servings_input = gr.Radio(
+                            choices=["1", "2", "3", "4+"],
+                            value="2",
+                            label="👥 Pour combien de personnes ?",
+                            elem_classes=["sf-preferences"],
+                        )
 
-Choisis tes préférences puis lance la génération.
-                """,
-                elem_classes=["sf-recipes"],
-            )
-            # =========================
-        # INVENTORY
-        # =========================
-        gr.HTML(
-            """
-            <div class="sf-divider sf-section-title">
-                <div class="sf-eyebrow">YOUR KITCHEN</div>
-                <h2>Garde un œil sur ton stock.</h2>
-                <p>
-                    Ton inventaire reste disponible sans encombrer
-                    ton parcours de génération de recettes.
-                </p>
-            </div>
-            """
-        )
+                        time_input = gr.Radio(
+                            choices=[
+                                "⚡ Moins de 15 min",
+                                "⏱️ Moins de 30 min",
+                                "🍳 Peu importe",
+                            ],
+                            value="⏱️ Moins de 30 min",
+                            label="Temps disponible",
+                            elem_classes=["sf-preferences"],
+                        )
 
-        with gr.Accordion(
-            " Ouvrir mon inventaire",
-            open=False,
-        ):
-            gr.Markdown(
-                """
-Les ingrédients que tu confirmes sont sauvegardés ici.
-Ajoute les aliments détectés quand tu souhaites les conserver.
-                """
-            )
+                    preferences_input = gr.Textbox(
+                        label="Une envie particulière ?",
+                        placeholder="Healthy, végétarien, épicé, comfort food...",
+                        lines=2,
+                        elem_classes=["sf-preferences"],
+                    )
 
-            confirm_button = gr.Button(
-                "＋ Ajouter les ingrédients détectés",
-                elem_classes=["sf-secondary-btn"],
-            )
+                    recipes_button = gr.Button(
+                        "✦ Trouver mes recettes",
+                        variant="primary",
+                        elem_classes=["sf-primary-btn"],
+                    )
 
-            inventory_status = gr.Markdown()
+                # =========================
+                # STEP 3 — RECIPES
+                # =========================
+                with gr.Column(elem_id="recipes-section"):
+                    gr.HTML(
+                        """
+                        <div class="sf-divider sf-section-title">
+                            <div class="sf-eyebrow">SMART MATCHES</div>
+                            <h2>03 — Voilà ce qu'on peut cuisiner ✦</h2>
+                            <p>
+                                Des recettes pensées à partir de ce que
+                                tu as réellement chez toi.
+                            </p>
+                        </div>
+                        """
+                    )
 
-            inventory_output = gr.Dataframe(
-                headers=[
-                    "Aliment",
-                    "Quantité",
-                    "Unité",
-                    "Maturité",
-                    "Confiance",
-                    "Confirmé",
-                ],
-                label="Inventaire enregistré",
-                type="array",
-                interactive=False,
-                wrap=True,
-                elem_classes=["sf-table"],
-            )
+                    recipe_output = gr.HTML(
+                        """
+                        <div class="sf-recipe-card">
+                            <h3>Tes recettes arrivent ici</h3>
+                            <p>Choisis tes préférences puis lance la génération.</p>
+                        </div>
+                        """,
+                        elem_classes=["sf-recipes"],
+                    )
+            with gr.Tab("Inventaire"):
+                # =========================
+                # INVENTORY
+                # =========================
+                gr.HTML(
+                    """
+                    <div class="sf-divider sf-section-title">
+                        <div class="sf-eyebrow">TON INVENTAIRE</div>
+                        <h2>Tout ce que tu as confirmé.</h2>
+                        <p>
+                            Ton inventaire reste disponible sans encombrer
+                            ton parcours de génération de recettes.
+                        </p>
+                    </div>
+                    """
+                )
+
+                with gr.Group(elem_classes=["sf-inventory-card"]):
+                    gr.Markdown(
+                        """
+        Les ingrédients que tu confirmes sont sauvegardés ici.
+        Ajoute les aliments détectés quand tu souhaites les conserver.
+                        """
+                    )
+
+                    confirm_button = gr.Button(
+                        "＋ Ajouter les ingrédients détectés",
+                        elem_classes=["sf-secondary-btn"],
+                    )
+
+                    inventory_status = gr.Markdown()
+
+                    inventory_output = gr.Dataframe(
+                        headers=[
+                            "Aliment",
+                            "Quantité",
+                            "Unité",
+                            "Maturité",
+                            "Confiance",
+                            "Confirmé",
+                        ],
+                        label="Inventaire enregistré",
+                        type="array",
+                        interactive=False,
+                        wrap=True,
+                        elem_classes=["sf-table"],
+                    )
 
         gr.HTML(
             """
@@ -1541,14 +1838,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
             chemins = list(dict.fromkeys(chemins))
 
             if not chemins:
-                return (
-                    [],
-                    "Ajoute au moins une photo.",
-                    [],
-                    gr.update(choices=[], value=None),
-                    None,
-                    {},
-                )
+                return [], "Ajoute au moins une photo.", {}
 
             analysis = await analyze_photos_detailed(
                 chemins,
@@ -1559,14 +1849,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 message = "Aucun ingrédient utilisable n'a été détecté dans les photos."
                 if analysis.failures:
                     message += "\n\n⚠️ " + "\n\n".join(analysis.failures)
-                return (
-                    [],
-                    message,
-                    [],
-                    gr.update(choices=[], value=None),
-                    None,
-                    {},
-                )
+                return [], message, {}
 
             ingredient_rows = [
                 [
@@ -1577,14 +1860,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                     True,
                 ]
                 for item in ingredients
-            ]
-            photo_label = f"Toutes les photos ({len(chemins)})"
-            resultats = [
-                {
-                    "photo": photo_label,
-                    "lignes": ingredient_rows,
-                    "manual_metadata": {},
-                }
             ]
             message = (
                 f"{len(ingredient_rows)} ingrédient(s) détecté(s) sur "
@@ -1608,40 +1883,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
             except OSError:
                 message += "\n\nLe fichier JSON n'a pas pu être enregistré."
 
-            return (
-                ingredient_rows,
-                message,
-                resultats,
-                gr.update(choices=[photo_label], value=photo_label),
-                photo_label,
-                {},
-            )
-
-        def changer_photo(
-            nouvelle_photo,
-            ancienne_photo,
-            lignes,
-            resultats,
-            current_manual_metadata,
-        ):
-            # Sauvegarde les corrections de la photo affichée.
-            for resultat in resultats or []:
-                if resultat["photo"] == ancienne_photo:
-                    resultat["lignes"] = lignes
-                    resultat["manual_metadata"] = current_manual_metadata
-                    break
-
-            # Charge le tableau de la photo choisie.
-            for resultat in resultats or []:
-                if resultat["photo"] == nouvelle_photo:
-                    return (
-                        resultat["lignes"],
-                        resultats,
-                        nouvelle_photo,
-                        resultat.get("manual_metadata", {}),
-                    )
-
-            return [], resultats, None, {}
+            return ingredient_rows, message, {}
 
         def ajouter_aliment_manuel(
             ingredient_rows,
@@ -1649,8 +1891,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
             quantity,
             unit,
             current_manual_metadata,
-            current_photo,
-            resultats,
         ):
             updated_rows, updated_metadata, message, added = _add_manual_ingredient(
                 ingredient_rows,
@@ -1659,12 +1899,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 unit,
                 current_manual_metadata,
             )
-            if added:
-                for resultat in resultats or []:
-                    if resultat["photo"] == current_photo:
-                        resultat["lignes"] = updated_rows
-                        resultat["manual_metadata"] = updated_metadata
-                        break
             return (
                 updated_rows,
                 message,
@@ -1672,7 +1906,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 None if added else quantity,
                 "" if added else unit,
                 updated_metadata,
-                resultats,
             )
 
         # =========================
@@ -1685,26 +1918,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
             outputs=[
                 ingredients_output,
                 ingredients_status,
-                resultats_photos,
-                photo_selectionnee,
-                photo_affichee,
-                manual_metadata,
-            ],
-        )
-
-        photo_selectionnee.input(
-            fn=changer_photo,
-            inputs=[
-                photo_selectionnee,
-                photo_affichee,
-                ingredients_output,
-                resultats_photos,
-                manual_metadata,
-            ],
-            outputs=[
-                ingredients_output,
-                resultats_photos,
-                photo_affichee,
                 manual_metadata,
             ],
         )
@@ -1717,8 +1930,6 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 manual_quantity_input,
                 manual_unit_input,
                 manual_metadata,
-                photo_affichee,
-                resultats_photos,
             ],
             outputs=[
                 ingredients_output,
@@ -1727,13 +1938,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                 manual_quantity_input,
                 manual_unit_input,
                 manual_metadata,
-                resultats_photos,
             ],
-        )
-
-        continue_button.click(
-            fn=reveal_preferences,
-            outputs=[preferences_section],
         )
 
         # Pour l'instant on conserve exactement le callback backend

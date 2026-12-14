@@ -5,6 +5,8 @@ from smart_recipe_inventory_manager.ui_gradio import (
     _add_manual_ingredient,
     _clean_number,
     _format_metrics,
+    _format_recipe,
+    _recipe_match,
     build_demo,
     propose_recipes,
     show_ingredients,
@@ -24,23 +26,45 @@ class UiCallbacksExtendedTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("Latence VLM", formatted)
         self.assertIn("non disponible", formatted)
 
-    def test_recipe_section_is_visible_in_build_demo(self):
-        demo = build_demo()
-        recipe_section = next(
-            component
-            for component in demo.config["components"]
-            if component["type"] == "column"
-            and component["props"].get("elem_id") == "recipes-section"
+    def test_recipe_match_percentage_uses_available_ingredients(self):
+        percentage, matched, total = _recipe_match(
+            {"ingredients": ["Tomates", "tomate", "épinard", "œuf"]},
+            {"tomate", "epinards"},
         )
 
-        self.assertTrue(recipe_section["props"].get("visible", True))
-        preferences_section = next(
-            component
-            for component in demo.config["components"]
-            if component["type"] == "column"
-            and component["props"].get("elem_id") == "preferences-section"
+        self.assertEqual((percentage, matched, total), (67, 2, 3))
+
+    def test_recipe_card_escapes_generated_content(self):
+        card = _format_recipe(
+            {
+                "title": "<Soupe>",
+                "ingredients": ["<tomate>"],
+                "steps": ["Couper & cuire"],
+            },
+            {"tomate"},
         )
-        self.assertFalse(preferences_section["props"]["visible"])
+
+        self.assertIn("&lt;Soupe&gt;", card)
+        self.assertIn("&lt;tomate&gt;", card)
+        self.assertIn("Couper &amp; cuire", card)
+        self.assertIn('aria-valuenow="100"', card)
+
+    def test_demo_has_the_three_application_tabs(self):
+        demo = build_demo()
+        tab_labels = {
+            component["props"].get("label")
+            for component in demo.config["components"]
+            if component["type"] == "tabitem"
+        }
+
+        self.assertEqual(tab_labels, {"Mon frigo", "Recettes", "Inventaire"})
+        html_values = [
+            component["props"]["value"]
+            for component in demo.config["components"]
+            if component["type"] == "html"
+        ]
+        self.assertTrue(any('class="sf-logo"' in value for value in html_values))
+        self.assertTrue(any('action="/auth/logout"' in value for value in html_values))
         detailed_analysis = next(
             component
             for component in demo.config["components"]
