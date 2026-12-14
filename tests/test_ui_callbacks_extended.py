@@ -41,6 +41,13 @@ class UiCallbacksExtendedTests(unittest.IsolatedAsyncioTestCase):
             and component["props"].get("elem_id") == "preferences-section"
         )
         self.assertFalse(preferences_section["props"]["visible"])
+        detailed_analysis = next(
+            component
+            for component in demo.config["components"]
+            if component["type"] == "checkbox"
+            and component["props"].get("label") == "Analyse détaillée"
+        )
+        self.assertTrue(detailed_analysis["props"]["value"])
 
     async def test_show_ingredients_no_image(self):
         rows, msg = await show_ingredients(None)
@@ -147,7 +154,7 @@ class ManualIngredientUiTests(unittest.TestCase):
             "kg",
         )
 
-        self.assertEqual(rows, [["Épinard", 2, None, True]])
+        self.assertEqual(rows, [["Épinard", 2, None, "Manuel", True]])
         self.assertEqual(
             metadata["epinard"],
             {"name": "Épinard", "source": "manuel", "unit": "kg"},

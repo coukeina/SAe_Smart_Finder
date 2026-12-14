@@ -37,6 +37,7 @@ from .service.inventory import (
     get_inventory,
     save_confirmed_inventory,
 )
+from .service.photo_analysis import analyze_photos_detailed
 from .storage.inventory_repository import InventoryRepositoryError
 from .storage.recipe_repository import (
     RecipeRepositoryError,
@@ -209,7 +210,7 @@ def _add_manual_ingredient(
         )
     cleaned_unit = unit.strip() if isinstance(unit, str) and unit.strip() else None
 
-    updated_rows.append([cleaned_name, cleaned_quantity, None, True])
+    updated_rows.append([cleaned_name, cleaned_quantity, None, "Manuel", True])
     updated_metadata[_normalize_ingredient_name(cleaned_name)] = {
         "name": cleaned_name,
         "source": "manuel",
@@ -1262,6 +1263,10 @@ L'IA ne doit utiliser que les aliments réellement détectés.
                 variant="primary",
                 elem_classes=["sf-primary-btn"],
             )
+            detailed_analysis_input = gr.Checkbox(
+                label="Analyse détaillée",
+                value=True,
+            )
 
         ingredients_status = gr.Markdown(elem_classes=["sf-status"])
         # =========================
@@ -1348,8 +1353,14 @@ L'IA ne doit utiliser que les aliments réellement détectés.
         )
 
         ingredients_output = gr.Dataframe(
-            headers=["Aliment", "Quantité", "Maturité", "Sélectionné"],
-            datatype=["str", "number", "str", "bool"],
+            headers=[
+                "Aliment",
+                "Quantité",
+                "Maturité",
+                "Vues photo/zone",
+                "Sélectionné",
+            ],
+            datatype=["str", "number", "str", "str", "bool"],
             label="Ingrédients détectés",
             type="array",
             interactive=True,
@@ -1516,7 +1527,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
             """
         )
 
-        async def analyser_photos(image_path, photo_paths):
+        async def analyser_photos(image_path, photo_paths, detailed_analysis=True):
             chemins = []
 
             if image_path:
@@ -1539,45 +1550,71 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
                     {},
                 )
 
-            resultats = []
-            messages = []
-
-            for numero, chemin in enumerate(chemins, start=1):
-                nom_photo = f"Photo {numero} : {Path(chemin).name}"
-
-                # Réutilise l'analyse existante pour une seule photo.
-                lignes, message = await show_ingredients(chemin)
-                messages.append(f"**{nom_photo}** : {message}")
-
-                if lignes:
-                    resultats.append(
-                        {
-                            "photo": nom_photo,
-                            "lignes": lignes,
-                            "manual_metadata": {},
-                        }
-                    )
-
-            if not resultats:
+            analysis = await analyze_photos_detailed(
+                chemins,
+                detailed=bool(detailed_analysis),
+            )
+            ingredients = analysis.ingredients
+            if not ingredients:
+                message = "Aucun ingrédient utilisable n'a été détecté dans les photos."
+                if analysis.failures:
+                    message += "\n\n⚠️ " + "\n\n".join(analysis.failures)
                 return (
                     [],
-                    "\n\n".join(messages),
+                    message,
                     [],
                     gr.update(choices=[], value=None),
                     None,
                     {},
                 )
 
-            premiere_photo = resultats[0]["photo"]
-            choix = [resultat["photo"] for resultat in resultats]
+            ingredient_rows = [
+                [
+                    item["name"],
+                    item.get("quantity"),
+                    item.get("maturity"),
+                    f"{item['view_count']} vue(s)",
+                    True,
+                ]
+                for item in ingredients
+            ]
+            photo_label = f"Toutes les photos ({len(chemins)})"
+            resultats = [
+                {
+                    "photo": photo_label,
+                    "lignes": ingredient_rows,
+                    "manual_metadata": {},
+                }
+            ]
+            message = (
+                f"{len(ingredient_rows)} ingrédient(s) détecté(s) sur "
+                f"{analysis.successful_views}/{analysis.total_views} vue(s)."
+            )
+            if analysis.average_latency_ms is not None:
+                message += "\n\n" + _format_metrics(
+                    {"vision_latency_ms": analysis.average_latency_ms},
+                    VISION_METRICS,
+                )
+            if analysis.failures:
+                message += "\n\n⚠️ Certaines analyses ont échoué :\n\n"
+                message += "\n\n".join(analysis.failures)
+
+            try:
+                save_json(
+                    "ingredients",
+                    {"ingredients": ingredients},
+                    f"{datetime.now(tz=UTC):%Y%m%d_%H%M%S_%f}",
+                )
+            except OSError:
+                message += "\n\nLe fichier JSON n'a pas pu être enregistré."
 
             return (
-                resultats[0]["lignes"],
-                "\n\n".join(messages),
+                ingredient_rows,
+                message,
                 resultats,
-                gr.update(choices=choix, value=premiere_photo),
-                premiere_photo,
-                resultats[0]["manual_metadata"],
+                gr.update(choices=[photo_label], value=photo_label),
+                photo_label,
+                {},
             )
 
         def changer_photo(
@@ -1644,7 +1681,7 @@ Ajoute les aliments détectés quand tu souhaites les conserver.
 
         ingredients_button.click(
             fn=analyser_photos,
-            inputs=[image_input, photos_input],
+            inputs=[image_input, photos_input, detailed_analysis_input],
             outputs=[
                 ingredients_output,
                 ingredients_status,
