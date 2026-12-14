@@ -38,6 +38,7 @@ services:
       DB_NAME: ${POSTGRES_DB:-app_db}
       DB_USER: ${POSTGRES_USER:-app_user}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-app_secret}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY in .env}
     volumes:
       - ./data:/app/data # persistance des vecteurs, logs...
       - ./src/smart_recipe_inventory_manager:/app/src/smart_recipe_inventory_manager

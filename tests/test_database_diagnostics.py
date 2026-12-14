@@ -26,7 +26,7 @@ class DatabaseDiagnosticsTests(unittest.TestCase):
             (
                 "smart_recipe_inventory_manager.storage.inventory_repository.get_connection",
                 save_inventory,
-                ([{"name": "tomate"}],),
+                ([{"name": "tomate"}], 1),
                 InventoryRepositoryError,
                 "Impossible d'enregistrer l'inventaire dans PostgreSQL.",
             ),

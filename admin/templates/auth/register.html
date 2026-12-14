@@ -1,0 +1,23 @@
+<form method="post" action="/auth/register">
+    <div class="field">
+        <label for="first-name">Prénom</label>
+        <input id="first-name" type="text" name="first_name" autocomplete="given-name"
+               required>
+    </div>
+    <div class="field">
+        <label for="last-name">Nom</label>
+        <input id="last-name" type="text" name="last_name" autocomplete="family-name"
+               required>
+    </div>
+    <div class="field">
+        <label for="register-email">Adresse email</label>
+        <input id="register-email" type="email" name="email" value="{{ email }}"
+               autocomplete="email" required>
+    </div>
+    <div class="field">
+        <label for="register-password">Mot de passe (8 caractères minimum)</label>
+        <input id="register-password" type="password" name="password" minlength="8"
+               autocomplete="new-password" required>
+    </div>
+    <button class="primary" type="submit">Créer mon compte</button>
+</form>

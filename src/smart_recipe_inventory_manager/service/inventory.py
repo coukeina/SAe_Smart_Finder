@@ -66,11 +66,14 @@ def _parse_ingredient_rows(
     return ingredients
 
 
-def save_confirmed_inventory(rows: list[list[Any]] | None) -> list[dict[str, Any]]:
+def save_confirmed_inventory(
+    rows: list[list[Any]] | None,
+    user_id: int,
+) -> list[dict[str, Any]]:
     ingredients = _parse_ingredient_rows(rows)
-    save_inventory(ingredients)
-    return list_inventory()
+    save_inventory(ingredients, user_id)
+    return list_inventory(user_id)
 
 
-def get_inventory() -> list[dict[str, Any]]:
-    return list_inventory()
+def get_inventory(user_id: int) -> list[dict[str, Any]]:
+    return list_inventory(user_id)

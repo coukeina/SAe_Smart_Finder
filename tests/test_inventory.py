@@ -4,6 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import psycopg
 
+from smart_recipe_inventory_manager.auth import User
 from smart_recipe_inventory_manager.service.inventory import (
     InventoryInputError,
     save_confirmed_inventory,
@@ -23,7 +24,7 @@ class InventoryServiceTests(unittest.TestCase):
     def test_save_requires_at_least_one_valid_ingredient(self) -> None:
         for rows in (None, [], [["", "", ""]]):
             with self.subTest(rows=rows), self.assertRaises(InventoryInputError):
-                save_confirmed_inventory(rows)
+                save_confirmed_inventory(rows, 1)
 
     def test_save_validates_rows_before_persisting(self) -> None:
         inventory = [{"name": "Tomate", "quantity": 2.0, "needs_confirmation": False}]
@@ -36,7 +37,7 @@ class InventoryServiceTests(unittest.TestCase):
                 return_value=inventory,
             ),
         ):
-            result = save_confirmed_inventory([[" Tomate ", "2", "mûre"]])
+            result = save_confirmed_inventory([[" Tomate ", "2", "mûre"]], 1)
 
         self.assertEqual(result, inventory)
         save.assert_called_once_with(
@@ -46,7 +47,8 @@ class InventoryServiceTests(unittest.TestCase):
                     "quantity": 2.0,
                     "maturity": "mûre",
                 }
-            ]
+            ],
+            1,
         )
 
     def test_blank_dataframe_cells_are_saved_as_null(self) -> None:
@@ -59,7 +61,7 @@ class InventoryServiceTests(unittest.TestCase):
                 return_value=[],
             ),
         ):
-            save_confirmed_inventory([["Tomate", float("nan"), float("nan")]])
+            save_confirmed_inventory([["Tomate", float("nan"), float("nan")]], 1)
 
         save.assert_called_once_with(
             [
@@ -68,7 +70,8 @@ class InventoryServiceTests(unittest.TestCase):
                     "quantity": None,
                     "maturity": None,
                 }
-            ]
+            ],
+            1,
         )
 
     def test_save_rejects_negative_quantities_and_duplicate_names(self) -> None:
@@ -80,7 +83,7 @@ class InventoryServiceTests(unittest.TestCase):
                 [["Tomate", 1, ""], [" tomate ", 2, ""]],
             ):
                 with self.subTest(rows=rows), self.assertRaises(InventoryInputError):
-                    save_confirmed_inventory(rows)
+                    save_confirmed_inventory(rows, 1)
 
         save.assert_not_called()
 
@@ -101,7 +104,8 @@ class InventoryRepositoryTests(unittest.TestCase):
                 [
                     {"name": "Tomate", "quantity": 2.0, "maturity": "mûre"},
                     {"name": "Oignon", "quantity": 1.0, "maturity": None},
-                ]
+                ],
+                1,
             )
 
         self.assertEqual(count, 2)
@@ -112,7 +116,7 @@ class InventoryRepositoryTests(unittest.TestCase):
         )
         self.assertEqual(
             cursor.execute.call_args_list[1].args[1],
-            (7, 2.0, None, "mûre", None),
+            (7, 1, 2.0, None, "mûre", None),
         )
 
     def test_list_inventory_returns_records(self) -> None:
@@ -136,10 +140,11 @@ class InventoryRepositoryTests(unittest.TestCase):
             "smart_recipe_inventory_manager.storage.inventory_repository.get_connection",
             return_value=connection,
         ):
-            result = list_inventory()
+            result = list_inventory(1)
 
         self.assertEqual(result, expected)
         self.assertIn("ORDER BY i.normalized_name", cursor.execute.call_args.args[0])
+        self.assertEqual(cursor.execute.call_args.args[1], (1,))
 
     def test_repository_errors_are_explicit(self) -> None:
         with (
@@ -149,7 +154,7 @@ class InventoryRepositoryTests(unittest.TestCase):
             ),
             self.assertRaises(InventoryRepositoryError),
         ):
-            save_inventory([{"name": "Tomate"}])
+            save_inventory([{"name": "Tomate"}], 1)
 
 
 class InventoryUiTests(unittest.TestCase):
@@ -164,14 +169,22 @@ class InventoryUiTests(unittest.TestCase):
                 "needs_confirmation": False,
             }
         ]
-        with patch(
-            "smart_recipe_inventory_manager.ui_gradio.save_confirmed_inventory",
-            return_value=inventory,
+        with (
+            patch(
+                "smart_recipe_inventory_manager.ui_gradio.save_confirmed_inventory",
+                return_value=inventory,
+            ) as save,
+            patch(
+                "smart_recipe_inventory_manager.ui_gradio.get_user",
+                return_value=User(7, "Ada", "Lovelace", "ada@example.com", "user"),
+            ),
         ):
-            rows, status = confirm_inventory([["Tomate", 2, "mûre"]])
+            request = MagicMock(username="7")
+            rows, status = confirm_inventory([["Tomate", 2, "mûre"]], request)
 
         self.assertEqual(rows, [["Tomate", 2.0, None, "mûre", None, True]])
         self.assertIn("1 ingrédient", status)
+        save.assert_called_once_with([["Tomate", 2, "mûre"]], 7)
 
     def test_demo_builds_with_editable_confirmation_table(self) -> None:
         demo = build_demo()

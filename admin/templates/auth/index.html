@@ -1,0 +1,48 @@
+{% extends "auth/layout.html" %}
+
+{% block title %}Connexion - SmartFinder{% endblock %}
+
+{% block content %}
+<header>
+    <p class="muted">SMARTFINDER · ANTI-GASPILLAGE</p>
+    <h1>Bienvenue</h1>
+    <p class="muted">Connectez-vous pour retrouver votre inventaire personnel.</p>
+</header>
+
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p class="notice message">{{ message }}</p>{% endif %}
+
+<div class="tabs" role="tablist">
+    <button id="login-tab" class="{% if active_tab == 'login' %}active{% endif %}"
+            type="button" role="tab" aria-controls="login-panel"
+            aria-selected="{{ 'true' if active_tab == 'login' else 'false' }}"
+            onclick="showTab('login')">Connexion</button>
+    <button id="register-tab" class="{% if active_tab == 'register' %}active{% endif %}"
+            type="button" role="tab" aria-controls="register-panel"
+            aria-selected="{{ 'true' if active_tab == 'register' else 'false' }}"
+            onclick="showTab('register')">Inscription</button>
+</div>
+
+<section id="login-panel" role="tabpanel" aria-labelledby="login-tab"
+         {% if active_tab != 'login' %}hidden{% endif %}>
+    {% include "auth/login.html" %}
+</section>
+<section id="register-panel" role="tabpanel" aria-labelledby="register-tab"
+         {% if active_tab != 'register' %}hidden{% endif %}>
+    {% include "auth/register.html" %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    function showTab(tab) {
+        const login = tab === "login";
+        document.getElementById("login-panel").hidden = !login;
+        document.getElementById("register-panel").hidden = login;
+        document.getElementById("login-tab").classList.toggle("active", login);
+        document.getElementById("register-tab").classList.toggle("active", !login);
+        document.getElementById("login-tab").setAttribute("aria-selected", String(login));
+        document.getElementById("register-tab").setAttribute("aria-selected", String(!login));
+    }
+</script>
+{% endblock %}

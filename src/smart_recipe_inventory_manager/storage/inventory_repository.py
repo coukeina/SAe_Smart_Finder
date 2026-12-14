@@ -15,7 +15,7 @@ def _normalize_name(name: str) -> str:
     return " ".join(name.strip().casefold().split())
 
 
-def save_inventory(ingredients: Sequence[dict[str, Any]]) -> int:
+def save_inventory(ingredients: Sequence[dict[str, Any]], user_id: int) -> int:
     if not ingredients:
         return 0
 
@@ -27,10 +27,11 @@ def save_inventory(ingredients: Sequence[dict[str, Any]]) -> int:
 	"""
     upsert_inventory_query = """
 		INSERT INTO inventory (
-			ingredient_id, quantity, unit, maturity, confidence, needs_confirmation
+			ingredient_id, user_id, quantity, unit, maturity, confidence,
+			needs_confirmation
 		)
-		VALUES (%s, %s, %s, %s, %s, FALSE)
-		ON CONFLICT (ingredient_id) DO UPDATE SET
+		VALUES (%s, %s, %s, %s, %s, %s, FALSE)
+		ON CONFLICT (user_id, ingredient_id) DO UPDATE SET
 			quantity = EXCLUDED.quantity,
 			unit = EXCLUDED.unit,
 			maturity = EXCLUDED.maturity,
@@ -52,6 +53,7 @@ def save_inventory(ingredients: Sequence[dict[str, Any]]) -> int:
                     upsert_inventory_query,
                     (
                         ingredient_id,
+                        user_id,
                         ingredient.get("quantity"),
                         ingredient.get("unit"),
                         ingredient.get("maturity"),
@@ -67,7 +69,7 @@ def save_inventory(ingredients: Sequence[dict[str, Any]]) -> int:
     return len(ingredients)
 
 
-def list_inventory() -> list[dict[str, Any]]:
+def list_inventory(user_id: int) -> list[dict[str, Any]]:
     query = """
 		SELECT
 			i.name,
@@ -79,6 +81,7 @@ def list_inventory() -> list[dict[str, Any]]:
 			inv.created_at
 		FROM inventory AS inv
 		JOIN ingredients AS i ON i.id = inv.ingredient_id
+		WHERE inv.user_id = %s
 		ORDER BY i.normalized_name
 	"""
 
@@ -87,7 +90,7 @@ def list_inventory() -> list[dict[str, Any]]:
             get_connection() as connection,
             connection.cursor(row_factory=dict_row) as cursor,
         ):
-            cursor.execute(query)
+            cursor.execute(query, (user_id,))
             return [dict(row) for row in cursor.fetchall()]
     except psycopg.Error as exc:
         log_database_error("la lecture de l'inventaire", exc)
