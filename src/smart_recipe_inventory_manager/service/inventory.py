@@ -12,6 +12,7 @@ from .models import DetectedIngredient
 class InventoryInputError(ValueError):
     """Raised when the edited ingredient rows cannot be confirmed."""
 
+
 class InventoryIngredient(DetectedIngredient):
     expiration_date: date | None = None
     date_type: Literal["DLC", "DDM"] | None = None
@@ -53,21 +54,11 @@ def _parse_ingredient_rows(
             "name": row[0],
             "quantity": None if _is_blank(quantity) else quantity,
             "maturity": None if _is_blank(maturity) else maturity,
-            "expiration_date": None
-            if len(row) <= 4 or _is_blank(row[4])
-            else row[4],
-            "date_type": None
-            if len(row) <= 5 or _is_blank(row[5])
-            else row[5],
-            "storage_location": None
-            if len(row) <= 6 or _is_blank(row[6])
-            else row[6],
-            "opened": None
-            if len(row) <= 7 or _is_blank(row[7])
-            else row[7],
-            "opened_at": None
-            if len(row) <= 8 or _is_blank(row[8])
-            else row[8],
+            "expiration_date": None if len(row) <= 4 or _is_blank(row[4]) else row[4],
+            "date_type": None if len(row) <= 5 or _is_blank(row[5]) else row[5],
+            "storage_location": None if len(row) <= 6 or _is_blank(row[6]) else row[6],
+            "opened": None if len(row) <= 7 or _is_blank(row[7]) else row[7],
+            "opened_at": None if len(row) <= 8 or _is_blank(row[8]) else row[8],
         }
         try:
             ingredient = InventoryIngredient.model_validate(payload)
