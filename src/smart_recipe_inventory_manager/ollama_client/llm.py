@@ -32,6 +32,7 @@ class OllamaLLM(BaseModelEndpoint):
             "model": self.model,
             "prompt": prompt,
             "stream": True,
+            "think": False,
             "options": {
                 "num_predict": max_tokens,
                 "temperature": temperature,
