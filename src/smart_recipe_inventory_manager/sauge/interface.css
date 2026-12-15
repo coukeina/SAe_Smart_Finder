@@ -1,0 +1,150 @@
+/* SmartFinder · mêmes teintes pour le compte et les trois onglets */
+html:root, body, body.dark, .gradio-container[class] {
+  color-scheme:light;
+  --sf-bg:#faf8ef; --sf-text:#203e30; --sf-muted:#516253;
+  --sf-surface:#fffdf7; --sf-surface-2:#e5ebd9; --sf-border:#cedac2;
+  --sf-lime:#547445; --sf-lime-soft:#e3ead7; --sf-orange:#a6502a;
+  --body-background-fill:#faf8ef; --body-text-color:#203e30;
+  --body-text-color-subdued:#516253; --background-fill-primary:#fffdf7;
+  --background-fill-secondary:#e5ebd9; --block-background-fill:#fffdf7;
+  --block-border-color:#cedac2; --border-color-primary:#cedac2;
+  --border-color-accent:#547445; --block-label-background-fill:#e5ebd9;
+  --block-label-text-color:#203e30; --block-title-text-color:#203e30;
+  --input-background-fill:#fff; --input-border-color:#b3c4a8;
+  --input-placeholder-color:#586857; --color-accent:#426144;
+  --button-secondary-background-fill:#e5ebd9; --button-secondary-text-color:#203e30;
+  --table-even-background-fill:#fffdf7; --table-odd-background-fill:#f4f6ed;
+  --table-text-color:#203e30; --link-text-color:#365736;
+  --neutral-50:#fffdf7; --neutral-100:#f1f5ea; --neutral-200:#d6ddca;
+  --neutral-500:#536950; --neutral-700:#324d39; --neutral-800:#244934;
+  --neutral-900:#203e30; --font:Arial,sans-serif;
+  background:#faf8ef!important;color:#203e30!important;font-family:Arial,sans-serif;
+}
+:is(html,#sf-theme#sf-theme) {
+.gradio-container[class]{
+  padding:20px max(5%,calc((100vw - 1170px)/2)) 56px!important;
+}
+.gradio-container .sf-app-header{
+  border:none;border-bottom:1px solid #d6ddca;border-radius:0;
+  background:transparent;padding:0 0 20px;box-shadow:none;margin:0 0 10px;gap:8px;
+}
+.sf-app-header .sf-logo{gap:6px;letter-spacing:-1.3px;font:800 25px Arial}
+.sf-app-header .sf-logo :is(span,svg){color:#607e50!important}
+.sf-app-header .sf-logo strong{font-weight:800}
+.sf-app-header:has(sf-profile)>*:has(.sf-logout-form){display:none!important}
+.gradio-container .sf-tabs [role=tab]{
+  border-radius:40px!important;padding:12px 24px!important;
+  background:#e5ebd9!important;color:#244934!important;font:bold 15px Arial!important;
+}
+.gradio-container .sf-tabs [role=tab][aria-selected=false]:hover{background:#d6e2c7!important}
+.gradio-container .sf-tabs [role=tab][aria-selected=true],
+.gradio-container :is(.sf-primary-btn,.sf-manual-add-btn){
+  background:#244934!important;color:white!important;border-color:#244934!important;
+  border-radius:36px!important;box-shadow:none!important;
+}
+.gradio-container :is(.sf-primary-btn,.sf-manual-add-btn):hover{background:#436743!important}
+.gradio-container .sf-secondary-btn:hover{background:#d6e2c7!important}
+.sf-tabs .sf-hero{
+  position:relative;display:flex;flex-direction:column;justify-content:center;
+  padding:40px 53% 40px 0!important;min-height:clamp(390px,39vw,510px);
+  margin:12px 0 35px;background:transparent;border-radius:0;box-sizing:border-box;
+}
+.sf-tabs .sf-hero:before,.auth-card header .muted:first-child{
+  content:"La cuisine anti-gaspi";align-self:flex-start;background:#e3ead7;
+  color:#344e41;padding:7px 15px;border-radius:50px;text-transform:uppercase;
+  letter-spacing:1.6px;font:bold 11px Arial;display:inline-block;
+}
+.sf-tabs .sf-hero:after{
+  content:"";inset:10px 12px 14px auto;width:45%;opacity:1;transform:none;
+  background:url("salade.jpg") center/cover;border-radius:48% 48% 30px 30px;
+  box-shadow:10px 10px #dce5cd;
+}
+.gradio-container .sf-hero h1{
+  font:normal clamp(48px,6.6vw,94px)/.99 Georgia,serif!important;
+  letter-spacing:-.055em!important;margin:24px 0!important;
+}
+.gradio-container .sf-hero h1 em{color:#607e50;font:italic 1em Georgia;line-height:inherit}
+.gradio-container .sf-hero p{margin:0!important;font:18px/1.55 Arial!important;max-width:455px}
+.gradio-container .sf-section-title{margin:12px 0 20px!important}
+.gradio-container .sf-section-title h2,.gradio-container .sf-recipe-heading h3{
+  font:bold clamp(24px,2.4vw,34px)/1.16 Georgia!important;letter-spacing:-.025em!important;
+}
+.gradio-container :is(.sf-card,.sf-recipes,.sf-inventory-card,.sf-recipe-card,.sf-image){
+  box-shadow:none!important;border-radius:23px!important;
+}
+.gradio-container .sf-card{background:#e5ebd9!important;padding:18px!important}
+.gradio-container .sf-image{border:1px dashed #829776!important}
+.gradio-container .sf-recipes :is(h1,h2,h3,h4),.sf-table table :is(td,th){
+  color:#203e30!important;
+}
+.gradio-container .sf-table td{border-color:#d6ddca!important}
+.sf-tabs .sf-status{color:#244934!important;border-color:#769465}
+.sf-tabs .sf-status:not(:has(p,ul,div:not(:empty))){padding:0;border:0}
+.sf-tabs :is(input,textarea){accent-color:#244934;color:#203e30!important}
+.sf-tabs .sf-preferences label:has(input:checked){background:#e3ead7!important;color:#203e30!important}
+.sf-tabs .sf-footer{color:#516253}
+:focus-visible{outline:3px solid #77915a;outline-offset:3px}
+
+}
+/* Formulaires existants */
+body:has(.auth-card){display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-height:100vh;margin:0;padding:26px 0;box-sizing:border-box}
+.auth-brand{font:bold 26px Arial;letter-spacing:-1px;margin-bottom:24px;text-decoration:none}
+.auth-brand span{color:#607e50}
+.auth-card{width:min(92vw,490px);background:#fffdf7;border:1px solid #d6ddca;
+  padding:clamp(20px,5vw,40px);border-radius:26px;box-shadow:0 16px 55px #203e300d;box-sizing:border-box}
+.auth-card h1{font:normal clamp(32px,5vw,48px)/1.05 Georgia;letter-spacing:-.04em;margin:10px 0}
+.auth-card .muted{color:#516253;line-height:1.5}
+.auth-card a,.auth-brand{color:#244934}
+.auth-card .tabs,.auth-card .actions{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.auth-card button{border:0;background:#e5ebd9;color:#203e30;border-radius:40px;flex:1;
+  cursor:pointer;font:bold 15px Arial;padding:14px}
+.auth-card .tabs button.active,.auth-card .primary{background:#244934;color:white}
+.auth-card .tabs button:hover,.auth-card button:hover{background:#436743;color:white}
+.auth-card .primary{width:100%;margin-top:8px}
+.auth-card .field{margin:16px 0}
+.auth-card label{display:block;font-size:15px;margin-bottom:7px}
+.auth-card input{width:100%;padding:13px;border:1px solid #b3c4a8;background:white;
+  color:#203e30;font-size:16px;box-sizing:border-box;border-radius:12px}
+.auth-card .notice{padding:12px;border-radius:12px;background:#e5ebd9}
+.auth-card .error{background:#f9e4dc;color:#853422}
+.auth-card [hidden]{display:none!important}
+@media(max-width:800px){
+:is(html,#sf-theme#sf-theme) {
+  .gradio-container[class]{padding:16px 4% 40px!important}
+  .sf-tabs .sf-hero{padding:15px 0 0!important;min-height:0;margin:0 0 20px}
+  .sf-tabs .sf-hero:after{position:static;width:94%;aspect-ratio:1.55;margin:22px auto 16px}
+  .gradio-container .sf-hero h1{font-size:clamp(40px,12vw,70px)!important}
+  .gradio-container .sf-hero p{font-size:16px!important}
+  .gradio-container .sf-tabs [role=tab]{padding:11px 9px!important;font-size:13px!important}
+  .gradio-container :is(.sf-inventory-card,.sf-card){padding:10px!important}
+  .gradio-container .sf-app-header{padding:0 0 14px}
+  .sf-app-header .sf-logo{letter-spacing:-1px}
+}
+}
+.gradio-container .fillable.app{padding:0!important}
+.gradio-container .sf-app-header>sf-profile{flex:0 0 auto!important;width:auto!important;min-width:0!important}
+.gradio-container .sf-app-header>*:has(.sf-logo){flex:1 1 auto!important;min-width:0!important}
+.gradio-container .sf-app-header .sf-logo svg{flex-shrink:0}
+.gradio-container .sf-tabs button.sf-primary-btn:disabled{background:#d6e2c7!important;color:#324d39!important;opacity:1}
+@media(max-width:420px){
+  .sf-app-header .sf-logo svg{display:none}
+  .sf-app-header .sf-logo strong{letter-spacing:-.8px}
+}
+
+/* Composants communs des trois onglets */
+.sf-app-header .sf-logout-form button, .sf-tabs .sf-secondary-btn,
+.sf-tabs .sf-status, .sf-tabs .sf-table th {
+  background:var(--sf-surface-2)!important;color:var(--sf-text)!important;
+}
+.sf-tabs :is(.sf-image,.sf-inventory-card,.sf-recipe-card,.sf-table,.sf-table td) {
+  background:var(--sf-surface)!important;color:var(--sf-text)!important;
+  border-color:var(--sf-border)!important;
+}
+.sf-tabs :is(.sf-inventory-card,.sf-recipe-card) { border:1px solid var(--sf-border); }
+.sf-tabs .sf-eyebrow {color:var(--sf-lime)!important}
+.sf-tabs .sf-section-title p {color:var(--sf-muted)!important}
+.sf-tabs .sf-section-title h2 {color:var(--sf-text)!important}
+.sf-tabs .sf-recipes {background:transparent!important;border:none!important;padding:0!important}
+.auth-card .actions {justify-content:space-between}
+.auth-card .notice {margin:14px 0}

@@ -1,0 +1,8 @@
+services:
+  app:
+    entrypoint: ["python", "-m", "smart_recipe_inventory_manager.accueil_sauge"]
+    command: []
+    environment:
+      PYTHONPATH: /app/src
+      GRADIO_HOST: 0.0.0.0
+      GRADIO_PORT: "7860"
