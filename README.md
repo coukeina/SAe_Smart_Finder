@@ -7,8 +7,8 @@
 Application web destinée à réduire le gaspillage alimentaire en analysant le contenu d'un réfrigérateur ou d'un placard à partir d'une photo, puis en suggérant des recettes adaptées aux ingrédients disponibles.
 
 ## Demo
-!(docs/demovideo.mp4)
 
+[regarder la video](docs/demovideo.mp4)
 ## Fonctionnalités
 
 - Détection automatique des ingrédients à partir d'une image
