@@ -1,9 +1,11 @@
 """Lancement facultatif de l'accueil SmartFinder."""
 from pathlib import Path
+
 from fastapi import Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from .web_app import app, _session_user, settings
+
+from .web_app import _session_user, app, settings
 
 assets = Path(__file__).with_name("sauge")
 app.mount("/sauge", StaticFiles(directory=assets), name="sauge")
@@ -21,8 +23,11 @@ app.router.routes.insert(0, app.router.routes.pop())
 @app.get("/session-sauge", include_in_schema=False)
 def session_sauge(request: Request):
     user = _session_user(request)
-    profile = None if user is None else dict(first=user.first_name, email=user.email,
-                                             full=user.full_name)
+    profile = None if user is None else {
+        "first": user.first_name,
+        "email": user.email,
+        "full": user.full_name,
+    }
     return JSONResponse(profile, headers={"Cache-Control": "private, no-store"})
 
 
